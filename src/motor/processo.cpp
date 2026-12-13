@@ -1,4 +1,5 @@
 #include "motor/nemo/adaptador.h"
+#include "diagnostico/recursos.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
@@ -20,23 +21,13 @@
 #endif
 
 namespace {
-qint64 memoria() {
-#ifdef _WIN32
-    PROCESS_MEMORY_COUNTERS p{};
-    return GetProcessMemoryInfo(GetCurrentProcess(), &p, sizeof(p)) ? p.WorkingSetSize : -1;
-#else
-    QFile f("/proc/self/statm");
-    if (!f.open(QFile::ReadOnly)) return -1;
-    return f.readLine().split(' ').value(1).toLongLong()*sysconf(_SC_PAGESIZE);
-#endif
-}
-
 void enviar(QJsonObject msg) {
     static std::mutex saida;
     msg["v"] = 1;
-    msg["ram"] = memoria();
-    const auto dados = QJsonDocument(msg).toJson(QJsonDocument::Compact);
     std::lock_guard lock(saida);
+    static esc::Recursos recursos;
+    recursos.medir(msg);
+    const auto dados = QJsonDocument(msg).toJson(QJsonDocument::Compact);
     std::cout << dados.constData() << '\n' << std::flush;
 }
 
@@ -58,9 +49,11 @@ struct Sessao {
         geracao(inicio["g"].toInteger()), dono([this,&motor,inicio] {
         auto msg = inicio;
         try {
-            auto fluxo = motor.abrir(msg["opcoes"].toObject());
+            QJsonObject recebidos;
+            auto fluxo = motor.abrir(msg["opcoes"].toObject(),&recebidos);
             auto pronta = resposta(msg,"aberto");
             pronta["motor"] = motor.identidade();
+            pronta["efetivos"]=recebidos;
             enviar(pronta);
             while (true) {
                 std::unique_lock lock(mutex);

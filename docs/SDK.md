@@ -77,3 +77,30 @@ Executar dois WAVs de conteúdos distintos em fluxos simultâneos com o processa
 Usar áudio anotado com troca de voz. Demonstrar palavras temporizadas e identificadores positivos em parciais antes do fim da fala. Medir quantas trocas foram identificadas a tempo da publicação, omitidas ou indicadas incorretamente. Encerrar A durante a fala de B e verificar a continuidade de B, sem mistura de texto, tempos ou locutores.
 
 Registrar o dispositivo, a versão efetiva, os parâmetros, o material de teste e os resultados conforme os [critérios de aceite](ACEITE.md). Separar os resultados de simulação dos obtidos com inferência real.
+
+## Inventário da integração 0.3.1
+
+Revisão `abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8`. O [catálogo dos controles](../src/configuracao/catalogo.h) reúne chave, nome, função, faixa do produto, unidade, tipo numérico e padrões. As faixas da janela são limites do aplicativo. O [adaptador](../src/motor/nemo/adaptador.cpp) recebe as chaves pelo último componente, exceto `postproc_depth` para a segunda fila homônima. A chave `enabled` é de lote e `enable` de fim de fala. As opções de fluxo ficam em `ia`. O teste `motor.parametros` consulta a configuração do Recognizer, a geometria resolvida e as opções de cada RecognitionStream. Também passa silêncio de 16 e 48 kHz. Essa verificação demonstra encaminhamento e isolamento. Falta medir o efeito individual na qualidade para todas as combinações.
+
+| Controles adicionais | Tipo e valores | Padrão SDK / estação | Escopo, aplicação e impacto |
+| --- | --- | --- | --- |
+| `asr.endpointing.enable` | booleano | falso / verdadeiro | Recarga global. Detecta silêncio entre falas para fechar trechos e limitar hipóteses |
+| `asr.batching.enabled` | booleano | falso / falso | Recarga global. Pode aumentar a espera. Limites de lote só se aplicam ligado |
+| `asr.diar.preset` | vazio, v3-streaming, v3-offline | vazio / manual | Recarga global. Perfil substitui a geometria. O perfil offline amplia a janela e atrasa as vozes |
+| `language_code` | item de supported_languages(), incluindo auto | vazio / pt-BR | Abertura de fluxo. Seleciona o idioma solicitado. Não há tradução |
+| `speech_contexts[].phrases` | lista de textos | vazia / vazia | Abertura de fluxo. Uma expressão por linha com reforço comum. Pode favorecer falsos positivos |
+
+Os [contextos treinados do modelo](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) são 0, 1, 3, 6 e 13. A opção −1 herda o máximo. Na voz, −1 interno significa usar o padrão V3 para aquele campo. Os padrões resolvidos são bloco 13, contextos 0 e 1, FIFO 80, cache 264 e atualização 40. A janela expressa os valores diretamente. O SDK confere o orçamento de memória de vozes e a extensão posicional.
+
+| Grupo da referência e estruturas C++ | Classificação no caminho de streaming RNNT |
+| --- | --- |
+| `asr.enabled`, `model.path`, `model.name`, `diar.model_path`, `log_status` | Fixos. Um reconhecedor, identidade e caminhos do manifesto, estado apresentado em português |
+| `streaming.chunk_size`, `ctc_left_padding`, `ctc_right_padding` | Só CTC com janela. O RNNT deriva a duração do contexto |
+| `decoder.kind`, `lm_path`, `lexicon_path`, `tokenizer_path`, `beam_size`, `beam_size_token`, `beam_threshold`, `lm_weight`, `word_insertion_score`, `max_boost` | Greedy fixo. Os demais são opções CTC/Flashlight. O tokenizador RNNT está nos pesos |
+| `batching.ingress_cohort_delay_us`, `offline_bucket_ms` | Inativos. O cliente local não usa coordenação de ingresso e sempre alimenta o fluxo por blocos |
+| `vad.model_path`, `endpointing.vad_based`, `vad.masker.{mask_enable,onset,offset,pad_ms,pad_onset_ms,pad_offset_ms,min_duration_off_ms,stddev_floor,mask_value}` | Condicionados ao modelo VAD ausente. O fim de fala usa tempos de tokens |
+| `postproc.{profanity_list_path,itn_model_dir,pnc_model_path}`, `profanity_filter`, `verbatim_transcripts`, `enable_automatic_punctuation` | Recursos auxiliares ausentes. Capitalização e pontuação nativas, sem modelo PnC adicional |
+| `enable_word_time_offsets`, `enable_speaker_diarization`, `set_interim_words` | Fixos e ligados em todos os fluxos. `max_speaker_count` é ignorado, `max_alternatives` é um. Cancelamento controlado pelo proprietário do fluxo |
+| `salm.*`, `speechlm.*`, callbacks de tradução, instruções, temperatura, amostragem, texto em tokens e caminhos de rascunhos | Fora do modelo RNNT selecionado. Não oferecer à operação |
+
+Consulte o [registro do reconhecedor](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/src/asr/recognizer.h), a [configuração ASR](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/asr/configuration.md) e os [parâmetros de lote](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/development/asr-batching.md) para repetir a auditoria.

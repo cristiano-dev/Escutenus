@@ -13,6 +13,6 @@ class Motor {
 public:
     Motor(const QString& pasta, const QJsonObject& ajustes);
     QJsonObject identidade() const;
-    Processar abrir(const QJsonObject& ajustes);
+    Processar abrir(const QJsonObject& ajustes, QJsonObject* recebidos=nullptr);
 };
 }

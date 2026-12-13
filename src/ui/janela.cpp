@@ -178,7 +178,7 @@ void Janela::receber(QJsonObject r) {
         estado->setStyleSheet("color:#ffb169");
         if(tipo=="erro") estado->setToolTip(r["motivo"].toString());
     } else if(tipo=="fontes") dispositivos=r;
-    if(r.contains("ram")) ram=r["ram"].toInteger();
+    if(r.contains("ram")) {ram=r["ram"].toInteger();cpu=r["cpu"].toDouble();}
     for(int i=0;i<paineis->count();++i)
         if(!r.contains("id") || painel(i)->id()==r["id"]) painel(i)->receber(r);
 }
@@ -214,6 +214,7 @@ void Janela::configurar() {
         QString destino=dados["gpu"].toInt(-1)<0?"CPU":QString("GPU %1").arg(dados["gpu"].toInt());
         QString s=QString("NeMo-Speech.cpp 0.3.1 · %1 · %2 MiB RSS · %3 ativas\n")
                   .arg(destino).arg(ram/1048576).arg(ativas.size());
+        s+=QString("CPU do motor %1% (100% por núcleo)\n").arg(cpu,0,'f',1);
         for(auto v:dados["modelos"].toObject()) s+=v.toObject().value("id").toString()+" · Q8_0\n";
         for(int i=0;i<paineis->count();++i) s+="\n"+painel(i)->diagnostico()+"\n";
         diagnostico->setPlainText(s);

@@ -75,6 +75,7 @@ struct Estacao::Interno {
     bool pronto=false;
     int falhas=0;
     qint64 ram=0, proximo=0;
+    double cpu=0;
     Interno(Estacao* estacao,QString modelos,QString programa):q(estacao),pasta(modelos),motor(programa) {
         relogio.start();
         if(motor.isEmpty()) motor=QCoreApplication::applicationDirPath()+"/escutenus-motor";
@@ -161,7 +162,7 @@ struct Estacao::Interno {
               {"voz",x.voz},{"grade",QJsonArray::fromStringList(x.cea.tela())},
               {"fila",x.rota.fila()},{"saida",x.saida.estado()},{"descartes",x.saida.descartes},
               {"pendentes",x.saida.pendentes()},{"conexoes",x.saida.conexoes},
-              {"us",x.inferencia},{"ram",ram},{"p50",tempos.value(tempos.size()/2)},
+              {"us",x.inferencia},{"ram",ram},{"cpu",cpu},{"p50",tempos.value(tempos.size()/2)},
               {"p95",tempos.value(tempos.size()*95/100)},{"atraso",x.atrasos.value(x.atrasos.size()-1)},
               {"rtf",double(decorrido)/qMax<qint64>(1,x.analisar-x.origem)},{"perdas",x.perdas}});
     }
@@ -169,6 +170,7 @@ struct Estacao::Interno {
     void receber(const QJsonObject& r) {
         if(r["v"]!=1) return;
         ram=r["ram"].toInteger();
+        cpu=r["cpu"].toDouble();
         if(r["tipo"]=="pronto") {
             pronto=true;
             falhas=0;
@@ -248,7 +250,12 @@ struct Estacao::Interno {
             if(agora-x.ultimaTela>120) mostrar(x);
             if(x.fim) continue;
             if(x.rapido && (ocupado || x.rota.fila()>=1)) continue;
-            if(x.wav && !x.rapido && (x.pos()-x.origem>agora-x.inicio || x.rota.fila()>=10)) continue;
+            if(x.wav && !x.rapido && x.pos()-x.origem>agora-x.inicio) continue;
+            if(x.wav && !x.rapido && x.rota.fila()>=10) {
+                // Não acelerar a reprodução para recuperar o período de contrapressão.
+                x.inicio=agora-(x.pos()-x.origem);
+                continue;
+            }
             Bloco bloco;
             try {
                 if(x.wav) {

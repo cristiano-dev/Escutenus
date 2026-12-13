@@ -170,7 +170,16 @@ void Editor::parametros() {
     }
     for(const auto& p:(global?globais:locais)) {
         QWidget* campo;
-        if(p.decimal) {
+        if(chave(p)=="rnnt_right_context") {
+            auto b=new QComboBox;
+            for(int r:{-1,0,1,3,6,13}) b->addItem(r<0?"Máximo do modelo":
+                QString("%1  ·  %2 ms").arg(r).arg(80*(1+r)),r);
+            b->setCurrentIndex(2);
+            campo=b;
+            campos[chave(p)]=b;
+            padroes[chave(p)]=1;
+            form->addRow(p.nome,b);
+        } else if(p.decimal) {
             auto b=new QDoubleSpinBox;
             b->setRange(p.minimo,p.maximo);
             b->setSingleStep(.1);
@@ -225,6 +234,7 @@ void Editor::definir(const QJsonObject& valores) {
         else if(auto b=qobject_cast<QCheckBox*>(w)) b->setChecked(v.toBool());
         else if(auto b=qobject_cast<QPlainTextEdit*>(w)) b->setPlainText(v.toString());
         else if(auto b=qobject_cast<QComboBox*>(w)) {
+            if(k=="rnnt_right_context") {b->setCurrentIndex(b->findData(v.toInt()));continue;}
             auto s=v.toString();
             if(k=="preset" && s.isEmpty()) s="Manual";
             if(k=="language_code" && !s.isEmpty() && b->findText(s)<0) b->addItem(s);
@@ -241,7 +251,10 @@ QJsonObject Editor::valores() const {
         else if(auto b=qobject_cast<QLineEdit*>(w)) r[k]=b->text().trimmed();
         else if(auto b=qobject_cast<QCheckBox*>(w)) r[k]=b->isChecked();
         else if(auto b=qobject_cast<QPlainTextEdit*>(w)) r[k]=b->toPlainText();
-        else if(auto b=qobject_cast<QComboBox*>(w)) r[k]=b->currentText()=="Manual"?"":b->currentText();
+        else if(auto b=qobject_cast<QComboBox*>(w)) {
+            if(k=="rnnt_right_context") r[k]=b->currentData().toInt();
+            else r[k]=b->currentText()=="Manual"?"":b->currentText();
+        }
     }
     return r;
 }

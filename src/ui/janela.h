@@ -12,6 +12,7 @@ class Janela:public QWidget {
     QLabel* estado;
     QJsonObject motor, dispositivos, ajustes;
     qint64 ram=0;
+    double cpu=0;
     QString caminho;
     void inserir(QJsonObject config);
     void menu(QPoint pos);

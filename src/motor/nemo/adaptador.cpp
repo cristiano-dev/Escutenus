@@ -1,5 +1,6 @@
 #include "adaptador.h"
 #include "manifesto.h"
+#include "configuracao/catalogo.h"
 #include "recognizer.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -40,6 +41,15 @@ struct Motor::Impl {
 };
 
 Motor::Motor(const QString& pasta, const QJsonObject& a) : impl(std::make_shared<Impl>()) {
+    for(const auto& p:globais) {
+        if(!a.contains(chave(p))) continue;
+        auto v=a.value(chave(p));
+        double n=v.toDouble();
+        if(!v.isDouble() || n<p.minimo || n>p.maximo || (!p.decimal && n!=int(n)))
+            throw std::invalid_argument(("Valor inválido para "+p.nome).toStdString());
+    }
+    if(!QList<int>{-1,0,1,3,6,13}.contains(a["rnnt_right_context"].toInt(1)))
+        throw std::invalid_argument("Contexto RNNT incompatível com o modelo.");
     auto lock = QJsonDocument::fromJson(manifesto).object();
     auto modelos = lock["models"].toObject();
     asr::RecognizerConfig c;
@@ -74,9 +84,28 @@ Motor::Motor(const QString& pasta, const QJsonObject& a) : impl(std::make_shared
     if (!rec.model() || !rec.diar_model() || !rec.supports_streaming() ||
         !rec.supports_speaker_diarization() || !rec.supports_word_timestamps() || rec.sample_rate()!=16000)
         throw std::runtime_error("O motor não oferece os recursos exigidos.");
+    const auto& efetiva=rec.config();
+    auto geo=rec.diar_model()->resolved_geometry(efetiva.diar.resolved_geometry());
+    const auto& diar=rec.diar_model()->cfg();
+    geo.validate(diar.num_speakers,diar.scoring.sil_frames_per_spk,diar.encoder.pos_emb_max_len);
+    QJsonObject recebidos{
+        {"gpu",efetiva.backend.gpu},{"threads",efetiva.backend.threads},
+        {"rnnt_right_context",efetiva.streaming.rnnt_right_context},
+        {"enable",efetiva.endpointing.enable},{"stop_history_eou_ms",efetiva.endpointing.stop_history_eou_ms},
+        {"boosting_tree_alpha",efetiva.decoder.boosting_tree_alpha},
+        {"boosting_max_boost",efetiva.decoder.boosting_max_boost},
+        {"boosting_depth_scaling",efetiva.decoder.boosting_depth_scaling},
+        {"enabled",efetiva.batching.enabled},{"max_batch_size",efetiva.batching.max_batch_size},
+        {"max_queue_delay_us",efetiva.batching.max_queue_delay_us},
+        {"max_queue_depth",efetiva.batching.max_queue_depth},
+        {"state_arena_slots",efetiva.batching.state_arena_slots},
+        {"cpu_workers",efetiva.postproc.cpu_workers},{"postproc_depth",efetiva.postproc.max_queue_depth},
+        {"preset",QString::fromStdString(efetiva.diar.preset)},{"chunk",geo.chunk_len},
+        {"left_context",geo.chunk_left_context},{"right_context",geo.chunk_right_context},
+        {"fifo",geo.fifo_len},{"spkcache",geo.spkcache_len},{"update_period",geo.spkcache_update_period}};
     QJsonArray idiomas;
     for (const auto& lang: rec.supported_languages()) idiomas.append(QString::fromStdString(lang));
-    impl->info = {{"versao",lock["sdk"].toObject()["version"]},{"modelos",modelos},{"idiomas",idiomas},
+    impl->info = {{"efetivos",recebidos},{"versao",lock["sdk"].toObject()["version"]},{"modelos",modelos},{"idiomas",idiomas},
                   {"lote",rec.config().batching.enabled},{"threads",rec.config().backend.threads},
                   {"gpu",rec.config().backend.gpu},{"reconhecedores",int(bool(impl->reconhecedor))},
                   {"asr",int(bool(rec.model()))},{"diar",int(bool(rec.diar_model()))}};
@@ -88,7 +117,7 @@ QJsonObject Motor::identidade() const {
     return info;
 }
 
-Processar Motor::abrir(const QJsonObject& a) {
+Processar Motor::abrir(const QJsonObject& a,QJsonObject* recebidos) {
     asr::AsrRequestOptions o;
     o.enable_word_time_offsets = o.enable_speaker_diarization = true;
     o.language_code = a["language_code"].toString("pt-BR").toStdString();
@@ -100,6 +129,17 @@ Processar Motor::abrir(const QJsonObject& a) {
     if (!grupo.phrases.empty()) o.speech_contexts.push_back(std::move(grupo));
     std::shared_ptr<asr::RecognitionStream> fluxo = impl->reconhecedor->streaming_recognize(o, o.language_code);
     fluxo->set_interim_words(true);
+    if(recebidos) {
+        const auto& opt=fluxo->options();
+        *recebidos={{"language_code",QString::fromStdString(opt.language_code)},
+                    {"stop_history_eou_ms",opt.stop_history_eou_ms},
+                    {"enable_word_time_offsets",opt.enable_word_time_offsets},
+                    {"enable_speaker_diarization",opt.enable_speaker_diarization}};
+        if(!opt.speech_contexts.empty()) {
+            (*recebidos)["boost"]=opt.speech_contexts.front().boost;
+            (*recebidos)["quantidade"]=int(opt.speech_contexts.front().phrases.size());
+        }
+    }
     ++impl->abertos;
     return [d=impl, fluxo](const QByteArray& pcm, int hz, bool fim) {
         QJsonArray eventos;

@@ -1,0 +1,51 @@
+find_package(Qt6 6.10 REQUIRED COMPONENTS Test)
+add_test(NAME base.manifesto COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tests/manifesto.cmake")
+add_executable(regras tests/unitarios/regras.cpp)
+target_link_libraries(regras PRIVATE estacao Qt6::Test)
+add_test(NAME estacao.regras COMMAND regras)
+
+add_executable(teste_janela tests/integracao/janela.cpp assets/recursos.qrc)
+target_link_libraries(teste_janela PRIVATE interface_esc Qt6::Test)
+add_executable(teste_vozes tests/integracao/vozes.cpp)
+target_link_libraries(teste_vozes PRIVATE estacao)
+add_executable(teste_fluxos tests/integracao/fluxos.cpp)
+target_link_libraries(teste_fluxos PRIVATE estacao Qt6::Test)
+add_dependencies(teste_janela escutenus-motor)
+add_dependencies(teste_fluxos escutenus-motor)
+
+option(ESC_INFERENCIA "Provas com FFmpeg/Flite e os pesos oficiais" OFF)
+if(ESC_INFERENCIA)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    string(TIMESTAMP execucao "%Y%m%d-%H%M%S")
+    set(dados "${PROJECT_SOURCE_DIR}/data/testes/ctest-${execucao}")
+    set(ambiente "ESC_MODELOS=${PROJECT_SOURCE_DIR}/models;ESC_FONTES=${dados}/fontes;ESC_RESULTADO=${dados}")
+    add_test(NAME audio.sintese COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/integracao/gerar.py" "${dados}/fontes")
+    add_test(NAME motor.compartilhado COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/integracao/cenario_a.py"
+        $<TARGET_FILE:escutenus-motor> "${dados}/fontes" "${dados}/a")
+    add_test(NAME janela.operacao COMMAND teste_janela)
+    add_test(NAME legendas.vozes COMMAND teste_vozes "${dados}")
+    add_test(NAME motor.canais_recuperacao COMMAND teste_fluxos)
+    set_tests_properties(audio.sintese PROPERTIES FIXTURES_SETUP sintetico)
+    set_tests_properties(motor.compartilhado PROPERTIES FIXTURES_REQUIRED sintetico FIXTURES_SETUP transcricoes
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" TIMEOUT 900)
+    set_tests_properties(janela.operacao PROPERTIES FIXTURES_REQUIRED sintetico TIMEOUT 200
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;${ambiente}")
+    set_tests_properties(legendas.vozes PROPERTIES FIXTURES_REQUIRED transcricoes)
+    set_tests_properties(motor.canais_recuperacao PROPERTIES FIXTURES_REQUIRED transcricoes
+        TIMEOUT 320 ENVIRONMENT "${ambiente}")
+    set_tests_properties(motor.compartilhado janela.operacao motor.canais_recuperacao PROPERTIES
+        LABELS inferencia RESOURCE_LOCK motor)
+endif()
+
+add_executable(teste_parametros tests/integracao/parametros.cpp assets/recursos.qrc)
+target_link_libraries(teste_parametros PRIVATE interface_esc Qt6::Test)
+add_test(NAME interface.parametros COMMAND teste_parametros)
+set_tests_properties(interface.parametros PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+if(ESC_INFERENCIA)
+    add_executable(teste_ajustes tests/integracao/ajustes.cpp)
+    target_link_libraries(teste_ajustes PRIVATE nativo)
+    add_test(NAME motor.parametros COMMAND teste_ajustes "${PROJECT_SOURCE_DIR}/models")
+    set_tests_properties(motor.parametros PROPERTIES LABELS inferencia RESOURCE_LOCK motor TIMEOUT 120)
+endif()
