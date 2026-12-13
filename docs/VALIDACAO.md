@@ -61,3 +61,8 @@ Vozes sintéticas slt/rms em inglês, PCM16 mono 16 kHz. A tem 11,981 s (SHA-256
 | Cancelar A após 4,16 s | 4,719 / 18,216 | parcial / 0,984 | 1.042,2 |
 
 RSS antes de alimentar os fluxos 3 e 4, com pesos aquecidos, foi 1.040,9 MiB nas duas aberturas. Sobreposição de processamento de aproximadamente 20,25 s. Blocos de 320 ms em barreira por rodada. O p95 de inferência do par foi 1.090 e 1.064 ms por bloco. Esse perfil não sustentou dois sinais em tempo real. Não extrapolar para operação contínua ou fala humana.
+
+## 13/12/2026 · Lote, sessões e simulação
+
+- Repetição do cenário A com `--lote` e saída em `data/testes/lote`. Referências e fluxos coincidiram novamente. Na CPU, o par levou 23,695 e 33,868 s, RTF 1,978 e 1,829, p95 de inferência por bloco 1.438 e 1.235 ms. Mantido desligado. Ensaio único com barreira entre blocos, sem comprovação de agrupamento efetivo em GPU.
+- `ctest --preset dev` em Linux com acesso a loopback, 2/2 aprovados em 1,56 s. Gerações, cópia, áudio estéreo sintético e arquivo truncado, liberação de palavras independentemente da voz, reconstrução da grade para CC1–4, RU2–4 e bases 4–15 no subconjunto testado. TCP em 127.0.0.1, prévia sem reserva, conflito, cabeçalho C1/C2, XOFF/XON, expiração, reconexão e isolamento. O sandbox sem loopback rejeitou a abertura do servidor. Sem ensaio físico.

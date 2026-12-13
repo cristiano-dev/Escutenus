@@ -57,3 +57,14 @@ if(BUILD_TESTING AND ESC_INFERENCIA)
     set_tests_properties(motor.compartilhado PROPERTIES FIXTURES_REQUIRED sintetico
         WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" TIMEOUT 900 LABELS inferencia)
 endif()
+
+add_library(estacao src/app/estacao.cpp src/audio/audio.cpp src/audio/captura.cpp
+    src/legendas/cea.cpp src/saida/evertz.cpp)
+target_include_directories(estacao PUBLIC src "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(estacao PUBLIC Qt6::Core Qt6::Network Qt6::Multimedia)
+
+if(BUILD_TESTING)
+    add_executable(regras tests/unitarios/regras.cpp)
+    target_link_libraries(regras PRIVATE estacao Qt6::Test)
+    add_test(NAME estacao.regras COMMAND regras)
+endif()
