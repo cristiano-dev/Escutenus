@@ -148,8 +148,10 @@ void Painel::entrada() {
 void Painel::fontes() {
     arvore->clear();
     auto sdi=new QTreeWidgetItem(arvore,QStringList{"Áudio SDI"});
+#ifndef ESC_DECKLINK
     auto aviso=new QTreeWidgetItem(sdi,QStringList{"DeckLink indisponível nesta compilação"});
     aviso->setDisabled(true);
+#endif
     auto sistema=new QTreeWidgetItem(arvore,QStringList{"Áudio do sistema"});
     auto wav=new QTreeWidgetItem(arvore,QStringList{"Arquivo WAV"});
     auto adicionar=[this](QTreeWidgetItem* raiz,QJsonObject dados){
@@ -163,7 +165,10 @@ void Painel::fontes() {
             filho->setData(0,Qt::UserRole,dados);
         }
     };
-    for(auto v:dispositivos) adicionar(sistema,v.toObject());
+    for(auto v:dispositivos) {
+        auto dados=v.toObject();
+        adicionar(dados["id"].toString().startsWith("sdi:")?sdi:sistema,dados);
+    }
     auto f=origem["arquivo"].toString();
     if(!f.isEmpty()) adicionar(wav,{{"arquivo",f},{"nome",QFileInfo(f).fileName()},{"canais",nCanais}});
     sistema->setExpanded(true);
