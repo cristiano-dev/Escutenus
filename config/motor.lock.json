@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "sdk": {
+    "id": "NVIDIA/NeMo-Speech.cpp",
+    "version": "0.3.1",
+    "revision": "abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8",
+    "url": "https://github.com/NVIDIA/NeMo-Speech.cpp/archive/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8.zip",
+    "sha256": "2525f89797e067bdb29173e0fa814e2671d0802f282752afc30d353f65778198"
+  },
+  "models": {
+    "asr": {
+      "id": "nvidia/nemotron-3.5-asr-streaming-0.6b",
+      "revision": "ea30d66debe3740a08b573244286791d423d6b3e",
+      "file": "nemotron-3.5-asr-streaming-0.6b.q8_0.gguf",
+      "sha256": "3fc991d3badad7277c11030a7519832cddaf2057aafed6d4b25147e953a070b1",
+      "bytes": 742090464,
+      "url": "https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b/resolve/ea30d66debe3740a08b573244286791d423d6b3e/nemotron-3.5-asr-streaming-0.6b.q8_0.gguf"
+    },
+    "speakers": {
+      "id": "nvidia/Nemotron-3-Diarization",
+      "revision": "f667ed73aee57d40cc39428eb768b4fd87a0a29e",
+      "file": "Nemotron-3-Diarization.q8_0.gguf",
+      "sha256": "08456d9e22cd9a323c0364d98375f3746d6e68507ebb705cd46438c534c7a3a1",
+      "bytes": 107012128,
+      "url": "https://huggingface.co/nvidia/Nemotron-3-Diarization/resolve/f667ed73aee57d40cc39428eb768b4fd87a0a29e/Nemotron-3-Diarization.q8_0.gguf"
+    }
+  }
+}

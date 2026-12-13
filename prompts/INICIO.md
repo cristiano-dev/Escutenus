@@ -1,0 +1,11 @@
+Desenvolva o Escutenus nesta pasta até obter uma aplicação funcional, testada e documentada. A especificação está aprovada. Você tem autorização para executar os comandos de desenvolvimento, preparar dependências do projeto, obter os artefatos oficiais, criar e editar arquivos, compilar, testar, corrigir e fazer commits atômicos locais em português.
+
+Leia AGENTS.md e README.md. Use docs/PRODUTO.md e docs/ARQUITETURA.md como especificação, docs/SDK.md e config/motor.lock.json como contrato do motor e docs/DESIGN.md com docs/imagens/operacao.png como referência visual. Consulte docs/ACEITE.md e docs/VALIDACAO.md para identificar o que falta demonstrar. Trabalhe com os arquivos desta raiz e as fontes oficiais fixadas.
+
+Comece pela execução. Verifique o ambiente e a raiz do Git. Se esta pasta ainda não tiver um repositório e estiver fora de outro, inicialize Git com a branch main. Preserve o trabalho existente. Execute os comandos de docs/COMPILACAO.md e registre a base em um commit inicial se o repositório for novo.
+
+Sua primeira entrega é o cenário A. Implemente em C++20 uma prova executável com dois WAVs diferentes processados simultaneamente pelo mesmo reconhecedor NeMo-Speech.cpp 0.3.1. Carregue uma vez o par de modelos fixos. Use diarização integrada ao ASR e um fluxo por instância. Comprove o isolamento dos resultados, os tempos e identificadores nas parciais e a continuidade de B quando A terminar. Registre o consumo de recursos e as limitações observadas.
+
+Se a prova já estiver validada, retome do primeiro critério pendente. Siga a ordem dos cenários de docs/ACEITE.md até concluir o produto. Mantenha o áudio ao vivo prioritário e a interface minimalista em português. Integre os dois modos WAV, aquisição multicanal, catálogo de ajustes, prévia CEA-608 e transporte Evertz. Use somente destinos simulados nos testes automatizados. A transmissão para equipamento físico depende de uma bancada autorizada.
+
+Compile, execute testes e corrija falhas em cada entrega. Registre em docs/VALIDACAO.md as condições, os comandos e as evidências reais. Quando faltar uma plataforma, recurso ou equipamento, avance nas demais verificações e identifique com precisão o ensaio pendente. Entregue um relatório de prontidão por plataforma, com resultados, limitações e instruções reproduzíveis.
