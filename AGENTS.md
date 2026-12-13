@@ -1,12 +1,17 @@
 # Escutenus — instruções de desenvolvimento
 
-A especificação está aprovada. Trabalhe na entrega solicitada e use os critérios de aceite para verificar o resultado. Para o desenvolvimento completo, comece pelo cenário A e siga a ordem dos [critérios de aceite](docs/ACEITE.md). Em uma tarefa específica, limite as mudanças ao escopo pedido.
+O desenvolvimento está autorizado e a especificação está aprovada. Trabalhe na entrega solicitada e use os critérios de aceite para verificar o resultado. Para o desenvolvimento completo, comece pelo cenário A e siga a ordem dos [critérios de aceite](docs/ACEITE.md). Em uma tarefa específica, limite as mudanças ao escopo pedido.
 
 ## Entrada no projeto
 
 1. Leia o [README](README.md), o [produto](docs/PRODUTO.md) e a [arquitetura](docs/ARQUITETURA.md). Confira as evidências em [VALIDACAO](docs/VALIDACAO.md) e o estado dos arquivos antes de escolher a próxima tarefa.
 2. Consulte o [contrato do SDK](docs/SDK.md), o [design](docs/DESIGN.md) e o [aceite](docs/ACEITE.md) conforme o componente. Use as fontes oficiais na revisão fixada. Esta raiz contém o contexto necessário.
 3. Comece pela primeira capacidade ainda sem evidência. Implemente, teste, corrija e registre o resultado. Prossiga entre etapas sem pedir nova confirmação para trabalho já autorizado. Explique bloqueios reais e avance nas partes que puder validar.
+
+## Convenções e módulos
+
+- Separe a interface, o controle das sessões e o processo do motor conforme [ARQUITETURA](docs/ARQUITETURA.md). Use RAII para recursos nativos, tipos explícitos para unidades de tempo e nomes descritivos. Cubra mudanças de comportamento no CTest.
+- Prepare o ambiente com `python3 scripts/preparar.py` conforme [COMPILACAO](docs/COMPILACAO.md). Não altere dependências baixadas para adaptar o produto.
 
 ## Decisões técnicas
 
