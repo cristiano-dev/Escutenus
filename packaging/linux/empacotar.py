@@ -60,6 +60,11 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
                 continue
             if not (raiz_pacote/"lib"/lib).exists():
                 copiar(origem,raiz_pacote/"lib"/lib)
+    subprocess.run(["cmake",f"-DPACOTE={raiz_pacote}","-P","packaging/linux/limpar-rpath.cmake"],check=True)
+    for alvo in [binario/"Escutenus",binario/"escutenus-motor",*(raiz_pacote/"plugins").rglob("*.so")]:
+        saida=subprocess.check_output(["ldd",alvo],env=dict(os.environ,LD_LIBRARY_PATH=str(raiz_pacote/"lib")),text=True)
+        if "not found" in saida or str(raiz/".tools") in saida or str(raiz/"build") in saida:
+            raise RuntimeError(f"Dependências incompletas em {alvo.name}")
     for projeto in ("LICENSE","NOTICE","THIRD_PARTY_NOTICES.md"):
         copiar(Path(".tools/sdk")/projeto,licencas/"nemo"/projeto)
     copiar(".tools/sdk/llama.cpp/LICENSE",licencas/"ggml/LICENSE")

@@ -67,7 +67,10 @@ sha256sum -c Escutenus-0.1.0-linux-x64-cpu.tar.gz.sha256
 tar -xzf Escutenus-0.1.0-linux-x64-cpu.tar.gz
 cd Escutenus-0.1.0-linux-x64-cpu
 sha256sum -c SHA256SUMS
+./Escutenus --verificar
 ./Escutenus
 ```
+
+Para ensaiar uma distribuição gerada localmente, execute na raiz `bash tests/integracao/pacote.sh data/testes/instalacao-01` com uma pasta nova. O script verifica o arquivo e o conteúdo extraído, inicia a janela em prévia sem som e usa o motor do pacote na prova com duas fontes sintéticas. O controlador de teste requer Python e FFmpeg/Flite. O aplicativo extraído roda com uma pasta de preferências vazia e apenas `grep` e `dirname` disponíveis pelo PATH. O script não desliga a rede do hospedeiro nem substitui o ensaio em uma instalação limpa.
 
 Para atualizar, extraia em outra pasta e confira a nova versão antes de substituir a ativa. As preferências ficam no diretório de configuração do usuário. No Windows x64, a receita de instalação com MSVC, Qt e NSIS é `cpack --config build/release/CPackConfig.cmake -B dist`. O instalador não foi gerado nem validado nesta máquina.
