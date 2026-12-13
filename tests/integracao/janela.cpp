@@ -22,6 +22,8 @@ private slots:
         segundo["fonte"]="B.wav";
         segundo["rapido"]=true;
         auto terceiro=nova("Entrevista",primeiro);
+        terceiro["arquivo"]=dir.filePath("ausente.wav");
+        terceiro["fonte"]="ausente.wav";
         QFile f(arquivo);
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write(QJsonDocument(QJsonObject{{"instancias",QJsonArray{primeiro,segundo,terceiro}}}).toJson());
@@ -53,6 +55,10 @@ private slots:
             };
             auto motor=janela.findChild<QLabel*>("motor");
             QTRY_VERIFY_WITH_TIMEOUT(motor->text().contains("pronto"),30000);
+            QTRY_VERIFY(lista->item(2)->toolTip().contains("WAV inválido"));
+            QCOMPARE(lista->currentRow(),0);
+            QVERIFY(!c->ativo() && c->id()!=a->id());
+            QCOMPARE(c->findChild<QListWidget*>()->count(),0);
             QVERIFY(acao(a,"Iniciar")->isEnabled());
             auto abas=a->findChild<QTabWidget*>();
             QCOMPARE(abas->count(),5);
@@ -92,6 +98,18 @@ private slots:
             acao(a,"Parar")->click();
             QVERIFY(!a->ativo());
             lista->setCurrentRow(1);
+            Onda* onda=nullptr;
+            for(auto campo:b->findChildren<QWidget*>())
+                if(auto o=dynamic_cast<Onda*>(campo)) onda=o;
+            QVERIFY(onda);
+            QTRY_VERIFY_WITH_TIMEOUT(onda->progresso>6000,60000);
+            QVERIFY(b->ativo());
+            const auto analisado=onda->progresso;
+            QTest::keyClick(onda,Qt::Key_Left);
+            QCOMPARE(onda->cursor,analisado-5000);
+            const auto consulta=onda->cursor;
+            QTRY_VERIFY_WITH_TIMEOUT(onda->progresso>analisado,30000);
+            QCOMPARE(onda->cursor,consulta);
             QTRY_VERIFY_WITH_TIMEOUT(!b->ativo(),90000);
             QVERIFY(b->findChild<QListWidget*>()->count()>=2);
             qInfo().noquote()<<"Maior intervalo da UI em ms"<<maior<<"Tempo em ms"<<relogio.elapsed();
@@ -106,6 +124,22 @@ private slots:
         QCOMPARE(prefs.size(),3);
         QCOMPARE(prefs.at(0).toObject()["id"].toString(),primeiro["id"].toString());
         for(auto v:prefs) QVERIFY(!v.toObject().contains("enviar"));
+        f.close();
+        Janela restaurada(qEnvironmentVariable("ESC_MODELOS"),arquivo);
+        restaurada.show();
+        auto lista=restaurada.findChild<QListWidget*>("lista");
+        QTRY_VERIFY_WITH_TIMEOUT(restaurada.findChild<QLabel*>("motor")->text().contains("pronto"),30000);
+        QCOMPARE(lista->currentRow(),1);
+        auto conjunto=restaurada.findChild<QStackedWidget*>();
+        for(int i=0;i<3;++i) {
+            auto p=static_cast<Painel*>(conjunto->widget(i));
+            auto gravado=prefs.at(i).toObject();
+            QCOMPARE(p->id(),gravado["id"].toString());
+            QCOMPARE(p->preferencias()["ia"].toObject(),gravado["ia"].toObject());
+            QCOMPARE(p->preferencias()["rapido"].toBool(),i==1);
+            QVERIFY(!p->ativo() && !p->preferencias().contains("enviar"));
+            QCOMPARE(p->findChild<QListWidget*>()->count(),0);
+        }
     }
 };
 QTEST_MAIN(JanelaTeste)
