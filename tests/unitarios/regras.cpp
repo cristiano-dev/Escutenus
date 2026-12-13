@@ -78,20 +78,30 @@ private slots:
         QVERIFY_EXCEPTION_THROWN(Wav{f.fileName()},std::runtime_error);
     }
     void grade() {
-        for(int cc=1;cc<=4;cc++) for(int linhas=2;linhas<=4;linhas++) for(int base=4;base<=15;base++) {
-            Cea c({{"cc",cc},{"linhas",linhas},{"base",base},{"largura",12}});
+        for(bool altas:{false,true}) for(int cc=1;cc<=4;cc++)
+        for(int linhas=2;linhas<=4;linhas++) for(int base=linhas;base<=15;base++) {
+            Cea c({{"cc",cc},{"linhas",linhas},{"base",base},{"largura",12},{"maiusculas",altas}});
             auto dados=c.iniciar();
-            for(auto t:QStringList{"ação","É","CÉU","PÃO","LIMÃO","ÓTIMO","ÁGUA","VOCÊ"})
-                dados+=c.publicar({t,0,0,1,t=="PÃO"});
+            QMap<qsizetype,QStringList> previas;
+            for(auto t:QStringList{"ação","é","céu","pão","limão","ótimo","água","você","à","câmara",
+                                    "órgãos","saúde","avô","país","informações","responsabilidade"}) {
+                dados+=c.publicar({t,0,0,1,t=="pão"});
+                previas.insert(dados.size(),c.tela());
+            }
             QStringList esperado{QString()};
             int rol=0,linha=0;
+            auto basico=[](int x) {
+                static const QMap<int,QChar> tabela{{42,u'á'},{92,u'é'},{94,u'í'},{95,u'ó'},{96,u'ú'},{123,u'ç'}};
+                return tabela.value(x,QChar(x));
+            };
             for(int i=0;i<dados.size();i+=2) {
+                if(previas.contains(i)) QCOMPARE(esperado,previas.value(i));
                 int a=quint8(dados[i]),b=quint8(dados[i+1]);
                 QVERIFY(std::popcount(unsigned(a))%2 && std::popcount(unsigned(b))%2);
                 a&=127;b&=127;
                 if(a>=32) {
-                    esperado.last()+=QChar(a);
-                    if(b) esperado.last()+=QChar(b);
+                    esperado.last()+=basico(a);
+                    if(b) esperado.last()+=basico(b);
                     continue;
                 }
                 QCOMPARE(bool(a&8),cc%2==0);
@@ -104,9 +114,14 @@ private slots:
                 else if(a==20 && b==45) {
                     esperado<<QString();
                     if(esperado.size()>rol) esperado.removeFirst();
+                } else if(a==17) {
+                    static const QMap<int,QString> especiais{{0x38,"à"},{0x3b,"â"},{0x3c,"ê"},{0x3e,"ô"}};
+                    QVERIFY(especiais.contains(b));
+                    esperado.last()+=especiais.value(b);
                 } else if(a==18 || a==19) {
                     static const QMap<int,QString> mapa{{0x1220,"Á"},{0x1221,"É"},{0x1222,"Ó"},
-                        {0x1223,"Ú"},{0x1232,"Ç"},{0x1234,"Ê"},{0x1320,"Ã"}};
+                        {0x1223,"Ú"},{0x1230,"À"},{0x1231,"Â"},{0x1232,"Ç"},{0x1234,"Ê"},
+                        {0x123a,"Ô"},{0x1320,"Ã"},{0x1321,"ã"},{0x1322,"Í"},{0x1327,"Õ"},{0x1328,"õ"}};
                     QVERIFY(mapa.contains(a*256+b));
                     esperado.last().chop(1);
                     esperado.last()+=mapa.value(a*256+b);
@@ -115,7 +130,7 @@ private slots:
             QCOMPARE(rol,linhas);
             QCOMPARE(linha,base);
             QCOMPARE(c.tela(),esperado);
-            for(const auto& linha:c.tela()) QVERIFY(linha.size()<=12);
+            for(const auto& tela:previas) for(const auto& texto:tela) QVERIFY(texto.size()<=12);
         }
     }
     void servicos() {
