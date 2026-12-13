@@ -125,7 +125,8 @@ struct Estacao::Interno {
     }
 
     void amostrarGpu(qint64 agora) {
-        int indice=config["gpu"].toInt(-1);
+        // A consulta não pode criar uma chave nula na configuração de reinício.
+        const int indice=config.value("gpu").toInt(-1);
         if(indice<0 || !pronto || agora<consultarGpu) return;
         consultarGpu=agora+2000;
         if(!gpu) {

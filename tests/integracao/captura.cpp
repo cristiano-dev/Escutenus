@@ -3,6 +3,7 @@
 #include "app/estacao.h"
 #include "audio/captura.h"
 #include <QtTest>
+#include <QProcess>
 #include <iostream>
 
 namespace {
@@ -48,6 +49,26 @@ bool Captura::consultar() {
 class Compartilhamento:public QObject {
     Q_OBJECT
 private slots:
+    void reinicioMotor() {
+        esc::Estacao controle("simulado",QCoreApplication::applicationFilePath());
+        int partidas=0, quedas=0;
+        connect(&controle,&esc::Estacao::evento,this,[&](QJsonObject m){
+            if(m["tipo"]=="pronto") ++partidas;
+            if(m["tipo"]=="offline") ++quedas;
+        });
+        controle.comando({{"tipo","motor"}});
+        QTRY_COMPARE(partidas,1);
+        auto motor=controle.findChild<QProcess*>();
+        QVERIFY(motor && motor->state()==QProcess::Running);
+        const auto argumentos=motor->arguments();
+        QTest::qWait(50); // permite a consulta periódica dos recursos
+        motor->kill();
+        QTRY_COMPARE(quedas,1);
+        QTRY_COMPARE_WITH_TIMEOUT(partidas,2,6000);
+        auto novo=controle.findChild<QProcess*>();
+        QVERIFY(novo && novo->state()==QProcess::Running);
+        QCOMPARE(novo->arguments(),argumentos);
+    }
     void duasRotas() {
         esc::Estacao controle("simulado",QCoreApplication::applicationFilePath());
         bool pronto=false,listado=false;

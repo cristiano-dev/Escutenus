@@ -10,10 +10,12 @@ class Fluxos:public QObject {
 private slots:
     void canaisERecuperacao() {
         qputenv("ESC_SEM_AUDIO_FISICO","1");
+        QElapsedTimer tempo;
+        tempo.start();
         auto pasta=qEnvironmentVariable("ESC_RESULTADO");
         Estacao controle(qEnvironmentVariable("ESC_MODELOS"));
         bool pronto=false,interrompido=false;
-        int carga=0;
+        int carga=0, retomadas=0;
         QMap<QString,QStringList> textos;
         QMap<QString,qint64> abertas;
         QSet<QString> fim;
@@ -22,7 +24,10 @@ private slots:
         QVERIFY(esq.open(QFile::WriteOnly) && dir.open(QFile::WriteOnly));
         connect(&controle,&Estacao::evento,this,[&](QJsonObject e){
             auto tipo=e["tipo"].toString(), id=e["id"].toString();
+            if(tipo=="pronto" || tipo=="aberto" || tipo=="offline" || tipo=="parado" || tipo=="erro")
+                qInfo()<<tempo.elapsed()<<"ms"<<tipo<<id<<e["g"].toInteger()<<e["motivo"].toString();
             if(tipo=="pronto") {pronto=true;++carga;}
+            if(tipo=="erro") falha=e["motivo"].toString();
             if(tipo=="offline") interrompido=true;
             if(tipo=="aberto") abertas[id]=e["g"].toInteger();
             if(tipo=="parado" && !e["recuperar"].toBool()) {
@@ -32,8 +37,10 @@ private slots:
             if(tipo=="palavra") {
                 (id=="A"?esq:dir).write(QJsonDocument(e).toJson(QJsonDocument::Compact)+'\n');
                 if(e["g"].toInteger()==1) textos[id]<<e["texto"].toString();
-                if(id=="A" && e["g"].toInteger()==3 && e["inicio"].toInteger()<5400)
-                    falha="Resultado anterior à busca";
+                if(id=="A" && e["g"].toInteger()>=3) {
+                    if(e["inicio"].toInteger()<5400) falha="Resultado anterior à busca";
+                    if(e["g"].toInteger()==4) ++retomadas;
+                }
             }
         });
         auto iniciar=[&](QString id,int canal,qint64 g,qint64 origem=0){
@@ -68,10 +75,12 @@ private slots:
         QVERIFY(motor && motor->state()==QProcess::Running);
         motor->kill();
         QTRY_VERIFY_WITH_TIMEOUT(interrompido,5000);
-        QTRY_COMPARE_WITH_TIMEOUT(carga,2,45000);
+        QTRY_VERIFY_WITH_TIMEOUT(carga==2 || !falha.isEmpty(),45000);
+        QVERIFY2(falha.isEmpty(),qPrintable(falha));
         QTRY_COMPARE_WITH_TIMEOUT(abertas.value("A"),4,10000);
         QTRY_VERIFY_WITH_TIMEOUT(fim.contains("A"),60000);
         QVERIFY2(falha.isEmpty(),qPrintable(falha));
+        QVERIFY(retomadas>0);
     }
 };
 QTEST_GUILESS_MAIN(Fluxos)
