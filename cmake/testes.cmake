@@ -49,3 +49,16 @@ if(ESC_INFERENCIA)
     add_test(NAME motor.parametros COMMAND teste_ajustes "${PROJECT_SOURCE_DIR}/models")
     set_tests_properties(motor.parametros PROPERTIES LABELS inferencia RESOURCE_LOCK motor TIMEOUT 120)
 endif()
+if(ESC_INFERENCIA)
+    add_test(NAME motor.integridade COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/integracao/integridade.py" $<TARGET_FILE:escutenus-motor>
+        "${PROJECT_SOURCE_DIR}/config/motor.lock.json")
+endif()
+
+# Substitui somente a implementação física de Captura, mantendo a estação e seu IPC.
+add_executable(teste_captura tests/integracao/captura.cpp src/app/estacao.cpp
+    src/audio/audio.cpp src/legendas/cea.cpp src/saida/evertz.cpp)
+target_include_directories(teste_captura PRIVATE src)
+target_link_libraries(teste_captura PRIVATE Qt6::Network Qt6::Multimedia Qt6::Test)
+add_test(NAME audio.compartilhamento COMMAND teste_captura)
+set_tests_properties(audio.compartilhamento PROPERTIES TIMEOUT 25)

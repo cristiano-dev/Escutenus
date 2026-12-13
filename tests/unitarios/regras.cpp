@@ -118,6 +118,45 @@ private slots:
             for(const auto& linha:c.tela()) QVERIFY(linha.size()<=12);
         }
     }
+    void servicos() {
+        QTcpServer servidor;
+        QVERIFY(servidor.listen(QHostAddress::LocalHost));
+        QSet<QString> reservas;
+        for(int cc=1;cc<=4;++cc) {
+            QJsonObject op{{"cc",cc},{"enviar",true},{"host","127.0.0.1"},{"porta",int(servidor.serverPort())}};
+            Cea cea(op);
+            Evertz saida(reservas);
+            QVERIFY(saida.abrir(op,cea.iniciar()));
+            QTRY_VERIFY(servidor.hasPendingConnections());
+            auto cliente=servidor.nextPendingConnection();
+            auto cabecalho=QByteArray("\0013 4 C")+QByteArray::number(cc)+"\r";
+            QTRY_COMPARE(cliente->bytesAvailable(),cabecalho.size()+6);
+            QCOMPARE(cliente->readAll(),cabecalho+cea.iniciar());
+            cliente->write(QByteArray::fromHex("ff"));
+            cliente->flush();
+            QTest::qWait(10);
+            cliente->write(QByteArray::fromHex("fb01"));
+            QTRY_COMPARE(cliente->bytesAvailable(),3);
+            QCOMPARE(cliente->readAll(),QByteArray::fromHex("fffe01"));
+            auto pares=cea.publicar({"AÇÃO"});
+            pares+=cea.publicar({"OLÁ",0,0,2,true});
+            saida.adicionar(pares);
+            QElapsedTimer espera;
+            espera.start();
+            while(saida.pendentes() && espera.elapsed()<3000) {
+                saida.atualizar();
+                QTest::qWait(10);
+            }
+            QVERIFY(!saida.pendentes());
+            pares.replace(QByteArray(1,char(255)),QByteArray(2,char(255)));
+            QTRY_COMPARE(cliente->bytesAvailable(),pares.size());
+            QCOMPARE(cliente->readAll(),pares);
+            saida.desligar();
+            QTRY_COMPARE(cliente->bytesAvailable(),1);
+            QCOMPARE(cliente->readAll(),QByteArray(1,3));
+            QVERIFY(reservas.isEmpty());
+        }
+    }
     void transporte() {
         QTcpServer receptor;
         QVERIFY(receptor.listen(QHostAddress::LocalHost));
