@@ -1,5 +1,7 @@
 # Escutenus
 
+**Em desenvolvimento.** Este guia descreve a operação prevista. Consulte [validação](docs/VALIDACAO.md) para o estado comprovado e [compilação](docs/COMPILACAO.md) para preparar a estação de desenvolvimento.
+
 O **Escutenus** gera legendas automáticas para televisão ao vivo e arquivos WAV. Em uma única janela, você acompanha várias programações, confere as legendas em **CEA-608** e controla o envio de cada uma ao **Evertz HD9084**.
 
 O reconhecimento de fala e a identificação de locutores acontecem no próprio computador. Depois de instalar os modelos, você pode trabalhar sem acesso à internet.
