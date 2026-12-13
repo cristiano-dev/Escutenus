@@ -35,6 +35,16 @@ private slots:
             auto a=static_cast<Painel*>(conjunto->widget(0));
             auto b=static_cast<Painel*>(conjunto->widget(1));
             auto c=static_cast<Painel*>(conjunto->widget(2));
+            QFile logA(resultado+"/janela-A.jsonl"),logB(resultado+"/janela-B.jsonl");
+            if(!resultado.isEmpty()) {
+                QVERIFY(logA.open(QIODevice::WriteOnly) && logB.open(QIODevice::WriteOnly));
+                for(auto par:{qMakePair(a,&logA),qMakePair(b,&logB)}) {
+                    auto destino=par.second;
+                    connect(par.first,&Painel::publicado,destino,[destino](QJsonObject e){
+                        destino->write(QJsonDocument(e).toJson(QJsonDocument::Compact)+'\n');
+                    });
+                }
+            }
             QCOMPARE(lista->count(),3);
             QVERIFY(!a->preferencias().contains("enviar"));
             auto acao=[](Painel* p,QString nome) -> QPushButton* {

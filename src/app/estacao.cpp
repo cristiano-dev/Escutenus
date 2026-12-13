@@ -9,6 +9,8 @@
 #include <QMediaDevices>
 #include <QProcess>
 #include <QTimer>
+#include <QThreadPool>
+#include <QStandardPaths>
 #include <map>
 
 namespace esc {
@@ -66,6 +68,86 @@ struct Estacao::Interno {
     QString pasta, motor;
     QProcess* processo=nullptr;
     QTimer* timer=nullptr;
+    QProcess* gpu=nullptr;
+    QProcess* consulta=nullptr;
+    bool audioDisponivel=false;
+    void enumerar() {
+        if(consulta || qEnvironmentVariableIsSet("ESC_SEM_AUDIO_FISICO")) return;
+        // A descoberta de dispositivos de alguns drivers pode não retornar.
+        // O processo auxiliar nunca inicia a captura.
+        consulta=new QProcess(q);
+        auto processoLista=consulta;
+        processoLista->setStandardErrorFile(QProcess::nullDevice());
+        QObject::connect(processoLista,&QProcess::finished,q,[this,processoLista](int codigo,QProcess::ExitStatus estado){
+            const auto lista=QJsonDocument::fromJson(processoLista->readAllStandardOutput());
+            audioDisponivel=estado==QProcess::NormalExit && codigo==0 && lista.isArray();
+            emit q->evento({{"tipo","fontes"},{"lista",lista.array()},{"indisponivel",!audioDisponivel}});
+            consulta=nullptr;
+            processoLista->deleteLater();
+        });
+        QObject::connect(processoLista,&QProcess::errorOccurred,q,[this,processoLista](auto erro) {
+            if(erro!=QProcess::FailedToStart) return;
+            audioDisponivel=false;
+            consulta=nullptr;
+            processoLista->deleteLater();
+            emit q->evento({{"tipo","fontes"},{"indisponivel",true}});
+        });
+        QTimer::singleShot(5000,processoLista,[processoLista]{
+            if(processoLista->state()!=QProcess::NotRunning) processoLista->kill();
+        });
+        processoLista->start(QCoreApplication::applicationFilePath(),{"--listar-entradas"});
+    }
+    QThreadPool leitura;
+    QMap<QString,QJsonObject> pendentes;
+    bool lendo=false;
+    qint64 consultarGpu=0;
+    void prepararArquivo() {
+        if(lendo || pendentes.isEmpty()) return;
+        lendo=true;
+        auto a=pendentes.take(pendentes.firstKey());
+        leitura.start([this,a] {
+            QJsonObject r{{"tipo","arquivo"},{"id",a["id"]},{"arquivo",a["arquivo"]},{"canal",a["canal"]}};
+            try {
+                Wav w(a["arquivo"].toString());
+                r["canais"]=w.canais;
+                r["duracao"]=w.duracao();
+                r["hz"]=w.hz;
+                QJsonArray ondas;
+                for(float pico:w.envelope(a["canal"].toInt())) ondas.append(pico);
+                r["ondas"]=ondas;
+            } catch(const std::exception& e) {r["motivo"]=QString::fromUtf8(e.what());}
+            QMetaObject::invokeMethod(q,[this,r] {
+                emit q->evento(r);
+                lendo=false;
+                prepararArquivo();
+            },Qt::QueuedConnection);
+        });
+    }
+
+    void amostrarGpu(qint64 agora) {
+        int indice=config["gpu"].toInt(-1);
+        if(indice<0 || !pronto || agora<consultarGpu) return;
+        consultarGpu=agora+2000;
+        if(!gpu) {
+            auto programa=QStandardPaths::findExecutable("nvidia-smi");
+            if(programa.isEmpty()) {consultarGpu=agora+60000;return;}
+            gpu=new QProcess(q);
+            gpu->setProgram(programa);
+            gpu->setStandardErrorFile(QProcess::nullDevice());
+            QObject::connect(gpu,&QProcess::finished,q,[this](int codigo,QProcess::ExitStatus status){
+                auto valores=gpu->readAllStandardOutput().trimmed().split(',');
+                if(codigo || status!=QProcess::NormalExit || valores.size()!=2) return;
+                bool ok=false, memoria=false;
+                int uso=valores[0].toInt(&ok);
+                int vram=valores[1].toInt(&memoria);
+                if(ok && memoria) emit q->evento({{"tipo","gpu"},{"uso",uso},{"vram",vram}});
+            });
+        }
+        if(gpu->state()!=QProcess::NotRunning) {gpu->kill();return;}
+        gpu->setArguments({"-i",QString::number(indice),"--query-gpu=utilization.gpu,memory.used",
+                           "--format=csv,noheader,nounits"});
+        gpu->start();
+    }
     QJsonObject config;
     QElapsedTimer relogio;
     QSet<QString> reservas;
@@ -128,8 +210,13 @@ struct Estacao::Interno {
                 x.origem=qBound<qint64>(0,op["pos"].toInteger(),x.wav->duracao());
                 x.wav->buscar(x.origem*x.hz/1000);
                 if(x.canal<0 || x.canal>=x.wav->canais) throw std::runtime_error("Canal inválido");
-                if(!x.rapido) x.prepararSom();
+                if(!x.rapido && audioDisponivel) x.prepararSom();
             } else {
+                if(!audioDisponivel) {
+                    fechar(id,"Dispositivos indisponíveis · nova tentativa em prévia",true);
+                    enumerar();
+                    return;
+                }
                 auto& ref=fontes[x.dispositivo];
                 x.captura=ref.lock();
                 if(!x.captura) {
@@ -220,10 +307,19 @@ struct Estacao::Interno {
 
     void ciclo() {
         const auto agora=relogio.elapsed();
+        amostrarGpu(agora);
         if(pronto && agora>=proximo && !recuperar.empty()) {
             proximo=agora+2000;
             auto tentativas=std::exchange(recuperar,{});
             for(auto& [id,op]:tentativas) abrir(op);
+        }
+        if(pronto) {
+            for(auto& [id,p]:ativos) {
+                if(!p->envio.isEmpty() && agora-p->envio.head()>30000) {
+                    processo->kill();
+                    return;
+                }
+            }
         }
         QSet<QString> falharam;
         for(auto& [id,ref]:fontes)
@@ -248,7 +344,13 @@ struct Estacao::Interno {
                 continue;
             }
             if(agora-x.ultimaTela>120) mostrar(x);
-            if(x.fim) continue;
+            if(x.fim || processo->bytesToWrite()>4*1024*1024) {
+                if(x.captura && !x.captura->dados.isEmpty()) {
+                    ++x.perdas;
+                    fechar(id,"Fila do motor cheia · retomando em prévia",true);
+                }
+                continue;
+            }
             if(x.rapido && (ocupado || x.rota.fila()>=1)) continue;
             if(x.wav && !x.rapido && x.pos()-x.origem>agora-x.inicio) continue;
             if(x.wav && !x.rapido && x.rota.fila()>=10) {
@@ -322,6 +424,18 @@ struct Estacao::Interno {
 
 Estacao::Estacao(QString pasta,QString motor):d(std::make_unique<Interno>(this,pasta,motor)) {}
 Estacao::~Estacao() {
+    d->leitura.waitForDone();
+    if(d->consulta) {
+        d->consulta->disconnect(this);
+        if(d->consulta->state()!=QProcess::NotRunning) {
+            d->consulta->kill();
+            d->consulta->waitForFinished(1000);
+        }
+    }
+    if(d->gpu) {
+        d->gpu->disconnect(this);
+        if(d->gpu->state()!=QProcess::NotRunning) d->gpu->kill();
+    }
     if(d->processo) {
         d->processo->disconnect(this);
         d->processo->closeWriteChannel();
@@ -335,19 +449,10 @@ void Estacao::comando(QJsonObject a) {
         d->config=a["config"].toObject();
         d->falhas=0;
         d->iniciar();
-    } else if(tipo=="fontes") emit evento({{"tipo","fontes"},{"lista",dispositivos()}});
+    } else if(tipo=="fontes") d->enumerar();
     else if(tipo=="arquivo") {
-        QJsonObject r{{"tipo","arquivo"},{"id",id},{"arquivo",a["arquivo"]},{"canal",a["canal"]}};
-        try {
-            Wav w(a["arquivo"].toString());
-            r["canais"]=w.canais;
-            r["duracao"]=w.duracao();
-            r["hz"]=w.hz;
-            QJsonArray ondas;
-            for(float pico:w.envelope(a["canal"].toInt())) ondas.append(pico);
-            r["ondas"]=ondas;
-        } catch(const std::exception& e) {r["motivo"]=QString::fromUtf8(e.what());}
-        emit evento(r);
+        d->pendentes[id]=a;
+        d->prepararArquivo();
     } else if(tipo=="iniciar") {
         d->recuperar.erase(id);
         d->abrir(a);

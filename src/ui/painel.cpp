@@ -316,6 +316,7 @@ void Painel::navegar(qint64 ms) {
     onda->update();
 }
 void Painel::palavra(QJsonObject e) {
+    emit publicado(e);
     auto t=e["texto"].toString();
     int n=e["voz"].toInt();
     bool pontuacao=e["tipo"]=="pontuacao";
@@ -335,7 +336,12 @@ void Painel::palavra(QJsonObject e) {
 }
 void Painel::receber(QJsonObject e) {
     auto tipo=e["tipo"].toString();
-    if(tipo=="fontes") {dispositivos=e["lista"].toArray();fontes();return;}
+    if(tipo=="fontes") {
+        dispositivos=e["lista"].toArray();
+        fontes();
+        if(e["indisponivel"].toBool()) fonte->setText("Serviço de áudio indisponível. A análise de WAV continua disponível.");
+        return;
+    }
     if(tipo=="pronto") {
         pronto=true;
         QStringList lista;

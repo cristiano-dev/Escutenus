@@ -141,7 +141,7 @@ void Janela::menu(QPoint pos) {
 }
 void Janela::restaurar() {
     QFile f(caminho);
-    if(f.open(QFile::ReadOnly)) {
+    if(!caminho.isEmpty() && f.open(QFile::ReadOnly)) {
         auto prefs=QJsonDocument::fromJson(f.readAll()).object();
         ajustes=prefs["motor"].toObject();
         QSet<QString> ids;
@@ -158,6 +158,7 @@ void Janela::restaurar() {
     if(!lista->count()) inserir(nova("Programação 1"));
 }
 void Janela::salvar() {
+    if(caminho.isEmpty()) return;
     QJsonArray instancias;
     for(int i=0;i<paineis->count();++i) instancias.append(painel(i)->preferencias());
     QJsonObject prefs{{"motor",ajustes},{"selecao",lista->currentRow()},{"instancias",instancias}};
@@ -168,12 +169,19 @@ void Janela::salvar() {
 }
 void Janela::receber(QJsonObject r) {
     auto tipo=r["tipo"].toString();
+    if(tipo=="gpu") {
+        gpu=QString("Placa NVIDIA · uso total %1% · VRAM total em uso %2 MiB").arg(r["uso"].toInt()).arg(r["vram"].toInt());
+        return;
+    }
     if(tipo=="pronto") {
+        gpu.clear();
         motor=r;
+        emit disponibilidade(true);
         estado->setText("●  Motor pronto");
         estado->setStyleSheet("color:#55edb3");
     } else if(tipo=="offline" || tipo=="erro") {
         motor={};
+        emit disponibilidade(false);
         estado->setText("●  Motor indisponível");
         estado->setStyleSheet("color:#ffb169");
         if(tipo=="erro") estado->setToolTip(r["motivo"].toString());
@@ -215,6 +223,7 @@ void Janela::configurar() {
         QString s=QString("NeMo-Speech.cpp 0.3.1 · %1 · %2 MiB RSS · %3 ativas\n")
                   .arg(destino).arg(ram/1048576).arg(ativas.size());
         s+=QString("CPU do motor %1% (100% por núcleo)\n").arg(cpu,0,'f',1);
+        if(dados["gpu"].toInt(-1)>=0) s+=(gpu.isEmpty()?QString("Medição de GPU indisponível"):gpu)+"\n";
         for(auto v:dados["modelos"].toObject()) s+=v.toObject().value("id").toString()+" · Q8_0\n";
         for(int i=0;i<paineis->count();++i) s+="\n"+painel(i)->diagnostico()+"\n";
         diagnostico->setPlainText(s);

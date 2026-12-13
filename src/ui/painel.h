@@ -46,6 +46,7 @@ public:
     void consultar();
 signals:
     void comando(QJsonObject dados);
+    void publicado(QJsonObject dados);
     void estado(QString nome,QString situacao,QString cor);
 };
 }

@@ -13,6 +13,7 @@ class Janela:public QWidget {
     QJsonObject motor, dispositivos, ajustes;
     qint64 ram=0;
     double cpu=0;
+    QString gpu;
     QString caminho;
     void inserir(QJsonObject config);
     void menu(QPoint pos);
@@ -26,5 +27,6 @@ public:
     ~Janela() override;
 signals:
     void comando(QJsonObject acao);
+    void disponibilidade(bool pronto);
 };
 }
