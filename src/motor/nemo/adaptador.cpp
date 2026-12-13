@@ -66,6 +66,8 @@ Motor::Motor(const QString& pasta, const QJsonObject& a) : impl(std::make_shared
     g.fifo_len = a["fifo"].toInt(-1);
     g.spkcache_len = a["spkcache"].toInt(-1);
     g.spkcache_update_period = a["update_period"].toInt(-1);
+    c.postproc.cpu_workers = a["cpu_workers"].toInt(2);
+    c.postproc.max_queue_depth = a["postproc_depth"].toInt(64);
     c.log_status = false;
     impl->reconhecedor = std::make_unique<asr::Recognizer>(c);
     auto& rec = *impl->reconhecedor;
@@ -104,7 +106,7 @@ Processar Motor::abrir(const QJsonObject& a) {
         if (!pcm.isEmpty()) {
             if (pcm.size()%sizeof(float)) throw std::invalid_argument("Bloco PCM inválido.");
             std::vector<float> audio(pcm.size()/sizeof(float));
-            std::memcpy(audio.data(),pcm.constData(),pcm.size());
+            std::copy(pcm.cbegin(),pcm.cend(),reinterpret_cast<char*>(audio.data()));
             fluxo->push(audio.data(),audio.size(),hz);
             while (auto r = fluxo->next()) {
                 eventos.append(converter(*r));

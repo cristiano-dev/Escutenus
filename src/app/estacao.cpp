@@ -41,6 +41,7 @@ struct Execucao {
     }
     qint64 pos() const {return origem+(hz?amostras*1000/hz:0);}
     void prepararSom() {
+        if(qEnvironmentVariableIsSet("ESC_SEM_AUDIO_FISICO")) return;
         QAudioFormat formato;
         formato.setSampleRate(hz);
         formato.setChannelCount(1);
@@ -346,6 +347,9 @@ void Estacao::comando(QJsonObject a) {
     } else if(tipo=="parar") {
         d->recuperar.erase(id);
         d->fechar(id);
+    } else if(tipo=="previa" && d->ativos.contains(id)) {
+        auto& x=*d->ativos.at(id);
+        x.saida.desligar();
     } else if(tipo=="pausa" && d->ativos.contains(id)) {
         auto& x=*d->ativos.at(id);
         if(!x.wav || !x.aberto) return;

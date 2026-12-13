@@ -20,12 +20,18 @@ Evertz::Evertz(QSet<QString>& destinos):reservas(destinos) {
 }
 
 Evertz::~Evertz() {
+    desligar();
+}
+
+void Evertz::desligar() {
     socket.disconnect(this);
     if(socket.state()==QTcpSocket::ConnectedState) {
         socket.write(QByteArray(1,3));
         socket.disconnectFromHost();
     }
     if(!chave.isEmpty()) reservas.remove(chave);
+    chave.clear();
+    fila.clear();
 }
 
 bool Evertz::abrir(const QJsonObject& op,const QByteArray& comandos) {

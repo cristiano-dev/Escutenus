@@ -5,6 +5,7 @@
 namespace esc {
 QJsonArray dispositivos() {
     QJsonArray lista;
+    if(qEnvironmentVariableIsSet("ESC_SEM_AUDIO_FISICO")) return lista;
     for (const auto& d:QMediaDevices::audioInputs())
         lista.append(QJsonObject{{"nome",d.description()},{"id",QString::fromLatin1(d.id().toBase64())},
                                  {"canais",d.preferredFormat().channelCount()}});

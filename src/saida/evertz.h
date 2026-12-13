@@ -26,6 +26,7 @@ public:
     bool abrir(const QJsonObject& op, const QByteArray& comandos);
     void adicionar(QByteArray pares,qint64 atraso=0);
     void atualizar();
+    void desligar();
     QString estado() const;
     int pendentes() const {return fila.size();}
     int descartes=0, conexoes=0;
