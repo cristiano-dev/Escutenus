@@ -92,6 +92,8 @@ Revisão `abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8`. O [catálogo dos controles]
 
 Os [contextos treinados do modelo](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) são 0, 1, 3, 6 e 13. A opção −1 herda o máximo. Na voz, −1 interno significa usar o padrão V3 para aquele campo. Os padrões resolvidos são bloco 13, contextos 0 e 1, FIFO 80, cache 264 e atualização 40. A janela expressa os valores diretamente. O SDK confere o orçamento de memória de vozes e a extensão posicional.
 
+Na estação, `opcoesMotor` preenche os campos ausentes pelo catálogo. O [ensaio em CPU](VALIDACAO.md#capacidade) motivou o perfil manual inicial de quatro threads, contexto RNNT 3, bloco de voz 26, FIFO 32, cache 128 e lote desligado. O tempo até a primeira voz positiva subiu de 1.280 para 2.240 ms de áudio no par sintético. O perfil `v3-streaming` usa a geometria de voz do SDK. O contexto RNNT é ajustado separadamente.
+
 | Grupo da referência e estruturas C++ | Classificação no caminho de streaming RNNT |
 | --- | --- |
 | `asr.enabled`, `model.path`, `model.name`, `diar.model_path`, `log_status` | Fixos. Um reconhecedor, identidade e caminhos do manifesto, estado apresentado em português |

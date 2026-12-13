@@ -1,6 +1,8 @@
 # Escutenus
 
-**Em desenvolvimento.** Este guia descreve a operação prevista. Consulte [validação](docs/VALIDACAO.md) para o estado comprovado e [compilação](docs/COMPILACAO.md) para preparar a estação de desenvolvimento.
+**Versão de desenvolvimento para avaliação local em Linux x64 CPU.** O motor reconheceu dois fluxos de fala sintética em inglês e identificou as trocas de voz. No ensaio adicional em português brasileiro, o perfil inicial omitiu duas de três frases do eSpeak NG. O equipamento ensaiado não acompanhou duas entradas simultâneas a 1×. O envio ao HD9084 foi testado com receptor simulado. Ainda faltam fala humana anotada, bancada física, ensaio de 24 h, GPU, Windows e instalação em máquina limpa.
+
+Consulte [validação](docs/VALIDACAO.md) para os resultados, [compilação e pacotes](docs/COMPILACAO.md) para preparar o ambiente e [operação](docs/OPERACAO.md) para usar a versão atual. Com o ambiente preparado, execute `build/dev/Escutenus`. No pacote Linux extraído, rode `./Escutenus`. A opção `--verificar` testa a partida e a carga offline dos pesos sem iniciar uma sessão.
 
 O **Escutenus** gera legendas automáticas para televisão ao vivo e arquivos WAV. Em uma única janela, você acompanha várias programações, confere as legendas em **CEA-608** e controla o envio de cada uma ao **Evertz HD9084**.
 
@@ -20,7 +22,7 @@ Ao abrir o aplicativo, todas as instâncias começam em **Somente prévia**. Voc
 
 ## Várias programações na mesma janela
 
-Cada programação ocupa uma **instância** na lista lateral. Você pode acompanhar o *Jornal Local* no canal 1 de uma placa DeckLink, receber o *Estúdio B* no canal 2 e consultar uma entrevista em WAV enquanto os dois sinais continuam ao vivo.
+Cada programação ocupa uma **instância** na lista lateral. Por exemplo, você pode abrir dois WAVs, acompanhar o *Jornal Local* a 1× e consultar uma entrevista em processamento rápido. A velocidade da análise depende da capacidade livre no motor.
 
 Cada instância mantém seu próprio vocabulário, contexto de reconhecimento, locutores, histórico, estilo de legenda e destino. Os modelos de IA são carregados uma única vez e compartilhados entre as instâncias. A lista lateral mantém os alertas de todas as programações visíveis enquanto você trabalha na selecionada.
 
@@ -28,8 +30,8 @@ Cada instância mantém seu próprio vocabulário, contexto de reconhecimento, l
 
 | Fonte | Como usar |
 | --- | --- |
-| **Áudio SDI** | Expanda a placa Blackmagic DeckLink e selecione o canal da programação. |
-| **Áudio do sistema** | Escolha um microfone, uma entrada de linha ou um dispositivo virtual. |
+| **Áudio SDI** | Adaptador Linux experimental, condicionado ao SDK e ao driver DeckLink. Não incluído no pacote CPU atual. |
+| **Áudio do sistema** | Escolha um microfone, uma entrada de linha ou um dispositivo virtual. A captura física ainda requer ensaio. |
 | **Arquivo WAV** | Abra a gravação e use a forma de onda, o zoom e o histórico para localizar uma fala. |
 
 ### Dois modos para arquivos WAV
@@ -47,13 +49,13 @@ Em **IA**, ajuste o idioma e reforce nomes próprios, siglas e expressões da pr
 
 ## Envio ao Evertz
 
-Em **Saída**, informe o endereço e a porta do **Evertz HD9084**, escolha o serviço **CC1**, **CC2**, **CC3** ou **CC4** e selecione **Enviar ao Evertz**. Confira o estado da conexão e verifique a legenda no receptor. A comunicação usa Control-A em Direct Control Mode 4 sobre TCP/Telnet.
+Em bancada autorizada, com a instância parada, informe o endereço e a porta do **Evertz HD9084** em **Saída**, escolha **CC1**, **CC2**, **CC3** ou **CC4**, marque **Enviar ao Evertz ao iniciar** e inicie a instância. Confira o estado da conexão e verifique a legenda no receptor. A comunicação usa Control-A em Direct Control Mode 4 sobre TCP/Telnet.
 
 Para interromper apenas o envio, volte a **Somente prévia**. Se um destino perder a conexão, a prévia local e as demais programações continuam ativas.
 
 ## Requisitos e processamento local
 
-O Escutenus funciona em **Windows e Linux x64**. Instale o pacote correspondente ao sistema e ao dispositivo de processamento, com suporte a CPU ou GPU compatível com CUDA ou Vulkan. A estação de operação dispensa compiladores. Para capturar áudio SDI, instale também o driver da placa DeckLink.
+O pacote de avaliação disponível é para **Linux x64 em CPU**. A compilação local foi feita para o processador da estação de teste. Confira os requisitos de bibliotecas e de CPU no [guia de compilação](docs/COMPILACAO.md#pacotes-locais). Windows x64, CUDA e Vulkan são plataformas de destino ainda sem pacote validado.
 
 O motor **NVIDIA NeMo-Speech.cpp 0.3.1** usa dois modelos fixos em formato GGUF Q8_0.
 
