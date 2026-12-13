@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+base=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+if ! grep -qw avx /proc/cpuinfo || ! grep -qw f16c /proc/cpuinfo; then
+    echo 'Esta distribuição requer CPU x86-64 com AVX e F16C.' >&2
+    exit 1
+fi
+export LD_LIBRARY_PATH="$base/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+exec "$base/bin/Escutenus" "$@"

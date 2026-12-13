@@ -2,7 +2,7 @@
 
 ## Preparar o desenvolvimento
 
-Instale Qt 6.5+ com Core, Network, Widgets, Svg, Multimedia e Test, Git, Python 3.11+, CMake, Ninja e um compilador C++20. Use `python3 scripts/preparar.py` na raiz. O script valida o ZIP da revisão 0.3.1, confere o submódulo llama.cpp, prepara SentencePiece pelo script fixado do SDK no Linux e compila a biblioteca em Release. No Windows disponibilize SentencePiece e as bibliotecas de execução no ambiente de compilação. Use `--offline` para conferir o cache e reconstruir sem baixar. Para variantes separadas, escolha `--backend cuda` ou `--backend vulkan` com o kit correspondente. Reconfigure o aplicativo após trocar de variante.
+Instale Qt 6.10+ com Core, Network, Widgets, Svg, Multimedia e Test, Git, Python 3.11+, CMake, Ninja e um compilador C++20. Use `python3 scripts/preparar.py` na raiz. O script valida o ZIP da revisão 0.3.1, confere o submódulo llama.cpp, prepara SentencePiece pelo script fixado do SDK no Linux e compila a biblioteca em Release. No Windows disponibilize SentencePiece e as bibliotecas de execução no ambiente de compilação. Use `--offline` para conferir o cache e reconstruir sem baixar. Para variantes separadas, escolha `--backend cuda` ou `--backend vulkan` com o kit correspondente. Reconfigure o aplicativo após trocar de variante.
 
 Para Qt extraído no projeto, o CMake também consulta `.tools/qt/usr`. Os artefatos do SDK ficam em `.tools/sdk`, `build/nemo` e `models`. A biblioteca nativa é otimizada para a CPU de compilação. Para distribuição, compile no perfil de CPU de destino.
 
@@ -50,3 +50,24 @@ Para testar outra cópia sem alterar o manifesto do projeto, execute `cmake -DMA
 O ambiente de desenvolvimento ou integração contínua compila o aplicativo, o motor e o adaptador para cada plataforma. O operador recebe os binários e as dependências de execução. A instalação prepara os modelos verificados para uso offline.
 
 Empacotar separadamente por plataforma e variante. Identificar a versão do aplicativo, as revisões e licenças das dependências, os drivers necessários e os hashes dos artefatos. Manter o pacote gerado em `dist/`. Verificar em máquina limpa pelo [cenário G](ACEITE.md#cenario-g) antes de declarar uma combinação compatível.
+
+## Executáveis e testes
+
+Rode `build/dev/Escutenus` com os modelos preparados. A janela localiza o motor ao lado do executável. Para ensaios sem áudio físico use `ESC_SEM_AUDIO_FISICO=1` e `QT_QPA_PLATFORM=offscreen`. O primeiro desativa consulta e captura de dispositivos e o retorno sonoro. O teste de rede precisa abrir um servidor em 127.0.0.1, sem roteamento para equipamentos externos.
+
+Para ativar o código experimental de SDI no Linux, indique `-DESC_DECKLINK_INCLUDE=/caminho/Blackmagic/Linux/include` contendo DeckLinkAPI.h e DeckLinkAPIDispatch.cpp. Consulte [captura](https://sdk-doc.blackmagicdesign.com/decklink-sdk/HighLevel/capture.html) e [callback](https://sdk-doc.blackmagicdesign.com/decklink-sdk/DeckLinkAPI/interfaces/idecklinkinputcallback.html). A bancada deve testar SDI 1080i59,94 e áudio embutido de 48 kHz, 16 bits, em 2, 8 ou 16 canais. O adaptador opcional ainda não foi compilado com o SDK do fabricante. Não há adaptador COM do Windows nesta revisão.
+
+## Pacotes locais
+
+No Linux x64, compile em release e execute `python3 packaging/linux/empacotar.py`. O script coleta o motor CPU, o Qt e os codecs utilizados, os modelos, licenças e o manifesto. Para outros layouts use `QT_LIB_DIR` e `QT_PLUGINS_DIR`. O pacote destina-se ao mesmo perfil de distribuição e CPU. Depende das bibliotecas de sistema compatíveis, incluindo glibc, X11, áudio e dependências dos codecs. O script de partida testa AVX e F16C. A compilação nativa pode requerer instruções adicionais. Antes de redistribuir, revise os termos das bibliotecas e dos modelos.
+
+```sh
+cd dist
+sha256sum -c Escutenus-0.1.0-linux-x64-cpu.tar.gz.sha256
+tar -xzf Escutenus-0.1.0-linux-x64-cpu.tar.gz
+cd Escutenus-0.1.0-linux-x64-cpu
+sha256sum -c SHA256SUMS
+./Escutenus
+```
+
+Para atualizar, extraia em outra pasta e confira a nova versão antes de substituir a ativa. As preferências ficam no diretório de configuração do usuário. No Windows x64, a receita de instalação com MSVC, Qt e NSIS é `cpack --config build/release/CPackConfig.cmake -B dist`. O instalador não foi gerado nem validado nesta máquina.
