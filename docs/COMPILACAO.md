@@ -1,5 +1,11 @@
 # Compilação e distribuição
 
+## Preparar o desenvolvimento
+
+Instale Qt 6.5+ com Core, Network, Widgets, Svg, Multimedia e Test, Git, Python 3.11+, CMake, Ninja e um compilador C++20. Use `python3 scripts/preparar.py` na raiz. O script valida o ZIP da revisão 0.3.1, confere o submódulo llama.cpp, prepara SentencePiece pelo script fixado do SDK no Linux e compila a biblioteca em Release. No Windows disponibilize SentencePiece e as bibliotecas de execução no ambiente de compilação. Use `--offline` para conferir o cache e reconstruir sem baixar. Para variantes separadas, escolha `--backend cuda` ou `--backend vulkan` com o kit correspondente. Reconfigure o aplicativo após trocar de variante.
+
+Para Qt extraído no projeto, o CMake também consulta `.tools/qt/usr`. Os artefatos do SDK ficam em `.tools/sdk`, `build/nemo` e `models`. A biblioteca nativa é otimizada para a CPU de compilação. Para distribuição, compile no perfil de CPU de destino.
+
 ## Verificar a base
 
 Use CMake 3.24 ou superior, Ninja e um compilador C++20 disponível no terminal. No Windows, use um ambiente de desenvolvimento x64. Os [perfis do CMake](../CMakePresets.json) escrevem em `build/dev/` e `build/release/`.
@@ -20,7 +26,7 @@ cmake --build --preset release
 ctest --preset release
 ```
 
-O [teste de base](../tests/manifesto.cmake) confere o esquema do [manifesto](../config/motor.lock.json), versão do SDK, identificadores, formato das revisões e dos hashes, URLs, nomes e tamanhos declarados. A execução é local e dispensa downloads. A configuração atual contém apenas esse teste. O comando de compilação pode indicar que não há alvos a recompilar.
+O [teste de base](../tests/manifesto.cmake) confere o esquema do [manifesto](../config/motor.lock.json), versão do SDK, identificadores, formato das revisões e dos hashes, URLs, nomes e tamanhos declarados. A execução é local e dispensa downloads. Para incluir a prova de inferência com mídia sintética, instale FFmpeg com Flite e configure com `cmake --preset dev -DESC_INFERENCIA=ON`. O teste salva as hipóteses em `data/testes/ctest-*/a`.
 
 Para testar outra cópia sem alterar o manifesto do projeto, execute `cmake -DMANIFESTO=caminho/para/copia.json -P tests/manifesto.cmake`. Um manifesto rejeitado retorna código de erro. A verificação dos bytes dos artefatos ocorre separadamente durante a preparação do motor.
 

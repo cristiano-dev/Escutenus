@@ -10,3 +10,50 @@ if(BUILD_TESTING)
     add_test(NAME base.manifesto
         COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/manifesto.cmake")
 endif()
+
+list(PREPEND CMAKE_PREFIX_PATH "${PROJECT_SOURCE_DIR}/.tools/qt/usr")
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets Multimedia Network Svg Test)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+if(MSVC)
+    add_compile_options(/utf-8 /permissive-)
+endif()
+set(SDK "${PROJECT_SOURCE_DIR}/.tools/sdk" CACHE PATH "Fonte do NeMo-Speech.cpp")
+set(NEMO "${PROJECT_SOURCE_DIR}/build/nemo" CACHE PATH "Bibliotecas do motor")
+if(NOT EXISTS "${SDK}/VERSION")
+    message(FATAL_ERROR "Execute python3 scripts/preparar.py")
+endif()
+file(READ "${SDK}/VERSION" version)
+if(NOT version MATCHES "VERSION: 0[.]3[.]1")
+    message(FATAL_ERROR "Versão incorreta do motor")
+endif()
+file(READ config/motor.lock.json manifest)
+configure_file(cmake/manifesto.h.in manifesto.h @ONLY)
+set(asr "${SDK}/src/asr")
+find_library(ASR_LIB nemo_speech_asr PATHS "${NEMO}/bin" "${NEMO}/src/asr" NO_DEFAULT_PATH REQUIRED)
+add_library(nativo src/motor/nemo/adaptador.cpp)
+target_include_directories(nativo PUBLIC src PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" "${asr}"
+    "${asr}/features" "${asr}/encoder" "${asr}/decoders" "${asr}/vad" "${asr}/diar"
+    "${asr}/postproc" "${asr}/pnc" "${SDK}/src/common" "${SDK}/src/runtime/ggml"
+    "${NEMO}/_deps/llama.cpp/ggml/include")
+target_link_libraries(nativo PUBLIC Qt6::Core PRIVATE "${ASR_LIB}")
+add_executable(escutenus-motor src/motor/processo.cpp)
+target_link_libraries(escutenus-motor PRIVATE nativo)
+if(WIN32)
+    target_link_libraries(escutenus-motor PRIVATE psapi)
+endif()
+
+option(ESC_INFERENCIA "Executar a prova A com FFmpeg/Flite e os pesos oficiais" OFF)
+if(BUILD_TESTING AND ESC_INFERENCIA)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    string(TIMESTAMP execucao "%Y%m%d-%H%M%S")
+    set(dados "${PROJECT_SOURCE_DIR}/data/testes/ctest-${execucao}")
+    add_test(NAME audio.sintese COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/integracao/gerar.py" "${dados}/fontes")
+    add_test(NAME motor.compartilhado COMMAND Python3::Interpreter
+        "${PROJECT_SOURCE_DIR}/tests/integracao/cenario_a.py"
+        $<TARGET_FILE:escutenus-motor> "${dados}/fontes" "${dados}/a")
+    set_tests_properties(audio.sintese PROPERTIES FIXTURES_SETUP sintetico)
+    set_tests_properties(motor.compartilhado PROPERTIES FIXTURES_REQUIRED sintetico
+        WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}" TIMEOUT 900 LABELS inferencia)
+endif()
