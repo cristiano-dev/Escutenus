@@ -17,9 +17,13 @@ parser.add_argument("saida",type=Path)
 parser.add_argument("--lote",action="store_true")
 parser.add_argument("--threads",type=int,default=4)
 parser.add_argument("--contexto",type=int,default=1)
+parser.add_argument("--chunk",type=int,default=13)
+parser.add_argument("--fifo",type=int,default=80)
+parser.add_argument("--cache",type=int,default=264)
 args = parser.parse_args()
 args.saida.mkdir(parents=True,exist_ok=True)
-cfg = {"enabled":args.lote, "threads":args.threads,"rnnt_right_context":args.contexto}
+cfg = {"enabled":args.lote, "threads":args.threads,"rnnt_right_context":args.contexto,
+       "chunk":args.chunk,"fifo":args.fifo,"spkcache":args.cache}
 p = subprocess.Popen([args.motor,"models",json.dumps(cfg)],stdin=subprocess.PIPE,
                      stdout=subprocess.PIPE,stderr=(args.saida/"sdk.log").open("wb"))
 

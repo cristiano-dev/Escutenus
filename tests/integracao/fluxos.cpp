@@ -41,7 +41,8 @@ private slots:
                 {"id",id},{"g",g},{"pos",origem},{"canal",canal},{"rapido",true},
                 {"ia",QJsonObject{{"language_code","en-US"}}}});
         };
-        controle.comando({{"tipo","motor"}});
+        QJsonObject referencia{{"rnnt_right_context",1},{"chunk",13},{"fifo",80},{"spkcache",264}};
+        controle.comando({{"tipo","motor"},{"config",referencia}});
         QTRY_VERIFY_WITH_TIMEOUT(pronto,30000);
         iniciar("A",0,1);
         iniciar("B",1,1);

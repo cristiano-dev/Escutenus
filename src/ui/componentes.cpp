@@ -174,10 +174,10 @@ void Editor::parametros() {
             auto b=new QComboBox;
             for(int r:{-1,0,1,3,6,13}) b->addItem(r<0?"Máximo do modelo":
                 QString("%1  ·  %2 ms").arg(r).arg(80*(1+r)),r);
-            b->setCurrentIndex(2);
+            b->setCurrentIndex(b->findData(int(p.padrao)));
             campo=b;
             campos[chave(p)]=b;
-            padroes[chave(p)]=1;
+            padroes[chave(p)]=p.padrao;
             form->addRow(p.nome,b);
         } else if(p.decimal) {
             auto b=new QDoubleSpinBox;

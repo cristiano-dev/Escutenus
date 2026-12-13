@@ -40,7 +40,8 @@ struct Motor::Impl {
     std::atomic_int abertos{};
 };
 
-Motor::Motor(const QString& pasta, const QJsonObject& a) : impl(std::make_shared<Impl>()) {
+Motor::Motor(const QString& pasta, const QJsonObject& ajustes) : impl(std::make_shared<Impl>()) {
+    const auto a=opcoesMotor(ajustes);
     for(const auto& p:globais) {
         if(!a.contains(chave(p))) continue;
         auto v=a.value(chave(p));
