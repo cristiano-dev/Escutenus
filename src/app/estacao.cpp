@@ -71,6 +71,7 @@ struct Estacao::Interno {
     QProcess* gpu=nullptr;
     QProcess* consulta=nullptr;
     bool audioDisponivel=false;
+    QHash<QString,QJsonObject> dispositivos;
     void enumerar() {
         if(consulta || qEnvironmentVariableIsSet("ESC_SEM_AUDIO_FISICO")) return;
         // A descoberta de dispositivos de alguns drivers pode não retornar.
@@ -81,6 +82,11 @@ struct Estacao::Interno {
         QObject::connect(processoLista,&QProcess::finished,q,[this,processoLista](int codigo,QProcess::ExitStatus estado){
             const auto lista=QJsonDocument::fromJson(processoLista->readAllStandardOutput());
             audioDisponivel=estado==QProcess::NormalExit && codigo==0 && lista.isArray();
+            dispositivos.clear();
+            if(audioDisponivel) for(const auto& item:lista.array()) {
+                const auto dispositivo=item.toObject();
+                dispositivos.insert(dispositivo.value("id").toString(),dispositivo);
+            }
             emit q->evento({{"tipo","fontes"},{"lista",lista.array()},{"indisponivel",!audioDisponivel}});
             consulta=nullptr;
             processoLista->deleteLater();
@@ -213,7 +219,7 @@ struct Estacao::Interno {
                 if(x.canal<0 || x.canal>=x.wav->canais) throw std::runtime_error("Canal inválido");
                 if(!x.rapido && audioDisponivel) x.prepararSom();
             } else {
-                if(!audioDisponivel) {
+                if(!audioDisponivel || !dispositivos.contains(x.dispositivo)) {
                     fechar(id,"Dispositivos indisponíveis · nova tentativa em prévia",true);
                     enumerar();
                     return;
@@ -221,7 +227,7 @@ struct Estacao::Interno {
                 auto& ref=fontes[x.dispositivo];
                 x.captura=ref.lock();
                 if(!x.captura) {
-                    x.captura=std::make_shared<Captura>(x.dispositivo);
+                    x.captura=std::make_shared<Captura>(dispositivos.value(x.dispositivo));
                     ref=x.captura;
                 }
                 x.hz=x.captura->formato.sampleRate();
@@ -342,6 +348,7 @@ struct Estacao::Interno {
             if(falharam.contains(x.dispositivo)) {
                 ++x.perdas;
                 fechar(id,"Sem sinal · reconectando em prévia",true);
+                enumerar();
                 continue;
             }
             if(agora-x.ultimaTela>120) mostrar(x);

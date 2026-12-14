@@ -32,8 +32,8 @@ int eco() {
 }
 
 namespace esc {
-Captura::Captura(const QString& id) {
-    if(id!="mesa-1") return;
+Captura::Captura(const QJsonObject& dispositivo) {
+    if(dispositivo.value("id")!="mesa-1" || dispositivo.value("canais")!=2) return;
     ++aquisicoes;
     formato.setSampleRate(48000);
     formato.setChannelCount(2);

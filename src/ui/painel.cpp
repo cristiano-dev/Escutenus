@@ -146,6 +146,9 @@ void Painel::entrada() {
     abas->addTab(w,"Entrada");
 }
 void Painel::fontes() {
+    QSet<QString> expandidos;
+    for(QTreeWidgetItemIterator it(arvore,QTreeWidgetItemIterator::All);*it;++it)
+        if((*it)->isExpanded()) expandidos.insert((*it)->data(0,Qt::UserRole+1).toString());
     arvore->clear();
     auto sdi=new QTreeWidgetItem(arvore,QStringList{"Áudio SDI"});
 #ifndef ESC_DECKLINK
@@ -154,30 +157,50 @@ void Painel::fontes() {
 #endif
     auto sistema=new QTreeWidgetItem(arvore,QStringList{"Áudio do sistema"});
     auto wav=new QTreeWidgetItem(arvore,QStringList{"Arquivo WAV"});
-    auto adicionar=[this](QTreeWidgetItem* raiz,QJsonObject dados){
+    const auto escolhido=origem.value("dispositivo").toString();
+    const int canal=origem.value("canal").toInt();
+    const auto f=origem.value("arquivo").toString();
+    QTreeWidgetItem* selecionado=nullptr;
+    auto adicionar=[&](QTreeWidgetItem* raiz,QJsonObject dados){
         int total=dados["canais"].toInt(1);
         auto nome=dados["nome"].toString();
-        auto item=new QTreeWidgetItem(raiz,{nome+QString("  ·  %1 canais").arg(total)});
-        if(!canais->isChecked() || total==1) item->setData(0,Qt::UserRole,dados);
-        else for(int i=0;i<total;++i) {
+        const auto id=dados.value("id").toString();
+        const auto chave=id.isEmpty()?dados.value("arquivo").toString():id;
+        const bool atual=(id.isEmpty()?chave==f:id==escolhido) && canal>=0 && canal<total;
+        auto item=new QTreeWidgetItem(raiz,{nome+(total==1?"  ·  1 canal":QString("  ·  %1 canais").arg(total))});
+        item->setData(0,Qt::UserRole+1,chave);
+        if(atual && !id.isEmpty()) origem["fonte"]=nome;
+        if(!canais->isChecked() || total==1) {
+            item->setData(0,Qt::UserRole,dados);
+            if(atual) selecionado=item;
+            return;
+        }
+        for(int i=0;i<total;++i) {
             dados["canal"]=i;
             auto filho=new QTreeWidgetItem(item,QStringList{QString("Canal %1").arg(i+1)});
             filho->setData(0,Qt::UserRole,dados);
+            if(atual && i==canal) selecionado=filho;
         }
+        item->setExpanded(atual || expandidos.contains(chave));
     };
     for(auto v:dispositivos) {
         auto dados=v.toObject();
         adicionar(dados["id"].toString().startsWith("sdi:")?sdi:sistema,dados);
     }
-    auto f=origem["arquivo"].toString();
     if(!f.isEmpty()) adicionar(wav,{{"arquivo",f},{"nome",QFileInfo(f).fileName()},{"canais",nCanais}});
+    if(selecionado) {
+        arvore->setCurrentItem(selecionado);
+        if(escolhido.startsWith("sdi:")) sdi->setExpanded(true);
+    }
     sistema->setExpanded(true);
     wav->setExpanded(true);
     arquivo->setText(QFileInfo(f).fileName());
     arquivo->setToolTip(f);
     auto nome=origem["fonte"].toString();
-    fonte->setText(nome.isEmpty()?"Escolha um dispositivo ou abra um WAV.":
-        QString("%1   ·   Canal %2").arg(nome).arg(origem["canal"].toInt()+1));
+    auto resumo=nome.isEmpty()?QString("Escolha um dispositivo ou abra um WAV."):
+        QString("%1   ·   Canal %2").arg(nome).arg(canal+1);
+    if(!escolhido.isEmpty() && !selecionado) resumo+="   ·   Fonte indisponível";
+    fonte->setText(resumo);
 }
 void Painel::selecionar(QString dispositivo,QString nome,int canal,QString caminho) {
     if(ligado) return;
