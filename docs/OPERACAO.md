@@ -20,6 +20,12 @@ O perfil inicial de CPU usa quatro threads, contexto RNNT 3 (bloco de 320 ms), b
 
 A duplicação reaproveita as configurações e cria uma instância parada. Confira a fonte e confirme o destino da cópia antes de habilitar o envio.
 
+## Selecionar o som do computador no Linux
+
+Em **Entrada → Áudio do sistema**, escolha **Monitor da saída** para captar o som enviado à saída indicada. Para o microfone ou entrada de linha, use a fonte sem esse prefixo. A lista mostra as fontes publicadas pelo PulseAudio ou pelo PipeWire com compatibilidade PulseAudio. Abrir a aba ou atualizar a lista não inicia a gravação.
+
+Marque **Mostrar todos os canais** para expandir uma fonte estéreo e escolher **Canal 1** ou **Canal 2**. Com a opção desmarcada, clicar na fonte seleciona o primeiro canal. Use **Atualizar dispositivos** após conectar ou habilitar uma saída. A seleção acompanha o identificador da fonte e o número do canal. Se a fonte desaparecer, a aba informa a indisponibilidade e preserva a escolha.
+
 ## Consultar um arquivo WAV
 
 - **Tempo real** — acompanhe a reprodução a 1×, pause, retome ou clique em um ponto da forma de onda. Ao buscar outra posição, o reconhecimento começa com um novo contexto naquele ponto.

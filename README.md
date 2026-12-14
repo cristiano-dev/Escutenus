@@ -31,7 +31,7 @@ Cada instância mantém seu próprio vocabulário, contexto de reconhecimento, l
 | Fonte | Como usar |
 | --- | --- |
 | **Áudio SDI** | Adaptador Linux experimental, condicionado ao SDK e ao driver DeckLink. Não incluído no pacote CPU atual. |
-| **Áudio do sistema** | Escolha um microfone, uma entrada de linha ou um dispositivo virtual. A captura física ainda requer ensaio. |
+| **Áudio do sistema** | Escolha um microfone, uma entrada de linha ou uma fonte virtual. No Linux, **Monitor da saída** recebe o áudio enviado à saída correspondente. A captura física ainda requer ensaio. |
 | **Arquivo WAV** | Abra a gravação e use a forma de onda, o zoom e o histórico para localizar uma fala. |
 
 ### Dois modos para arquivos WAV

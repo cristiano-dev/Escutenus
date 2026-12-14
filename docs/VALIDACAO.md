@@ -23,7 +23,7 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | [B · Sessões e WAV](ACEITE.md#cenario-b) | Parcial em Linux | 1× sem alto-falante, rápido, pausa, retomada, troca de painel e cancelamento. Falta sincronismo audível |
 | [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
 | [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais e Windows |
-| [D · Entrada](ACEITE.md#cenario-d) | Parcial | Estéreo com fala sintética e reconhecimento real, compartilhamento e reconexão simulados. Faltam captura física e DeckLink |
+| [D · Entrada](ACEITE.md#cenario-d) | Parcial | [Enumeração no Linux e captura virtual](#entradas-linux), estéreo com fala sintética e reconhecimento real, compartilhamento e reconexão simulados. Faltam captura física e DeckLink |
 | [E · Legendas e saída](ACEITE.md#cenario-e) | Parcial em simulação | Grade e servidor TCP testados, sem equivalência quadro a quadro do receptor físico |
 | [E · Bancada](ACEITE.md#cenario-e) | Pendente | Recepção física no equipamento e serviços testados |
 | [F · Continuidade](ACEITE.md#cenario-f) | Perfil inicial reprovado. Ajuste parcial | [Ensaios em CPU](#capacidade). Um fluxo por dois minutos sem fila cheia. Dois fluxos abaixo de 1× |
@@ -162,3 +162,19 @@ Para usar o binário de distribuição, forneça caminhos absolutos ao script, �
 2. **D.** Registrar dispositivo, driver, formato e identificação dos canais. Usar dois sinais distinguíveis, trocar a ordem da enumeração, interromper a fonte e comparar níveis, perdas e retomada. Repetir em SDI com o SDK e o hardware DeckLink identificados conforme [compilação](COMPILACAO.md#executáveis-e-testes).
 3. **E.** Em bancada autorizada e isolada do sinal de programação, registrar HD9084, firmware, configuração da porta e receptor. Medir por serviço CC a legenda decodificada após a inserção, inclusive tempo de chegada, quebras, acentos e rolagem. Conferir os serviços simultâneos, perda de conexão e expiração.
 4. **F e G.** Qualificar cada perfil de CPU ou GPU com áudio ao vivo concorrendo com WAV rápido, depois realizar o ensaio contínuo de 24 h no hardware de destino. Conferir os instaladores em Windows e Linux limpos e sem rede externa conforme os [critérios de aceite](ACEITE.md#cenario-g).
+
+<a id="entradas-linux"></a>
+
+## 13/12/2026 · Interfaces de áudio no Linux, versão 0.1.1
+
+**Enumeração no computador de desenvolvimento.** Antes da revisão `fa609fa`, o Qt retornava uma entrada e o PipeWire-Pulse publicava três. Depois da correção, `build/dev/Escutenus --listar-entradas` e o iniciador extraído retornaram a mesma lista. Os identificadores coincidiram com os três nomes técnicos informados por `pactl`, preservando o identificador anterior. A entrada analógica ALC221 e os monitores das saídas ALC221 e DELL S2216H apresentaram dois canais a 48 kHz cada. A imagem local `data/testes/interfaces/entrada-linux.png` mostra a aba preenchida com essa consulta. Nenhuma dessas fontes físicas foi aberta para captura.
+
+**Captura virtual e interface.** Com `-DESC_TESTE_PIPEWIRE=ON`, foram aprovados cinco testes direcionados em 6,80 s. O primeiro ensaio em sandbox não pôde abrir o socket local. A repetição usou um servidor privado com PipeWire, PipeWire-Pulse e WirePlumber em perfil de política, sem descoberta de hardware. O teste confirmou a ausência de fluxos de gravação antes e depois da consulta. Após iniciar a captura do monitor da saída virtual, três blocos estéreo apresentaram picos próximos de 0,25 e 0,50 nos respectivos canais. A interface preservou a seleção após reordenação, ausência e retorno da fonte. O ensaio de compartilhamento simulou desconexão e reconexão, e os testes de parâmetros e regras também passaram. Registros em `data/testes/interfaces/{privado,detalhes}.log`.
+
+```sh
+cmake --preset dev -DESC_TESTE_PIPEWIRE=ON
+cmake --build --preset dev
+ctest --preset dev -R '^(audio.monitor|audio.compartilhamento|interface.entradas|interface.parametros|estacao.regras)$' --output-on-failure
+```
+
+**Pacote Linux CPU.** O arquivo `dist/Escutenus-0.1.1-linux-x64-cpu.tar.gz` tem 849.106.437 bytes, SHA-256 `a401189ce4a0480692df8c0f8fe86498ec2085d13db44707813bee794fe593f3`. A conferência do pacote e dos 87 itens internos passou. O motor extraído abriu em prévia e repetiu a prova com os dois WAVs. Texto, tempos e vozes coincidiram com as referências isoladas. Resultados em `data/testes/interfaces/instalacao.log`. A captura física de microfone, linha e SDI continua pendente de bancada.

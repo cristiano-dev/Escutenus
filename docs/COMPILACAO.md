@@ -6,6 +6,10 @@ Instale Qt 6.10+ com Core, Network, Widgets, Svg, Multimedia e Test, Git, Python
 
 Para Qt extraído no projeto, o CMake também consulta `.tools/qt/usr`. Os artefatos do SDK ficam em `.tools/sdk`, `build/nemo` e `models`. A biblioteca nativa é otimizada para a CPU de compilação. Para distribuição, compile no perfil de CPU de destino.
 
+No Linux, instale os cabeçalhos de desenvolvimento do PulseAudio (`libpulse-dev` no Ubuntu) ou extraia o pacote em `.tools/pulse`. Em execução, o sistema fornece `libpulse.so.0` e o servidor PulseAudio ou PipeWire com `pipewire-pulse`. Compilar com `-DESC_PULSE=OFF` limita as entradas do sistema à lista do Qt, que pode omitir monitores de saída.
+
+O teste opcional `-DESC_TESTE_PIPEWIRE=ON` habilita `audio.monitor`. Requer Python 3.11+, PipeWire, pipewire-pulse, WirePlumber com perfil `policy`, pactl, paplay e permissão para sockets locais. O teste usa uma sessão privada com uma saída nula e sinal estéreo sintético.
+
 ## Verificar a base
 
 Use CMake 3.24 ou superior, Ninja e um compilador C++20 disponível no terminal. No Windows, use um ambiente de desenvolvimento x64. Os [perfis do CMake](../CMakePresets.json) escrevem em `build/dev/` e `build/release/`.
@@ -63,9 +67,9 @@ No Linux x64, compile em release e execute `python3 packaging/linux/empacotar.py
 
 ```sh
 cd dist
-sha256sum -c Escutenus-0.1.0-linux-x64-cpu.tar.gz.sha256
-tar -xzf Escutenus-0.1.0-linux-x64-cpu.tar.gz
-cd Escutenus-0.1.0-linux-x64-cpu
+sha256sum -c Escutenus-0.1.1-linux-x64-cpu.tar.gz.sha256
+tar -xzf Escutenus-0.1.1-linux-x64-cpu.tar.gz
+cd Escutenus-0.1.1-linux-x64-cpu
 sha256sum -c SHA256SUMS
 ./Escutenus --verificar
 ./Escutenus

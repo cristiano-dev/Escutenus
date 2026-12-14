@@ -19,7 +19,7 @@ dist.mkdir(exist_ok=True)
 nemo=raiz/"build/nemo/bin"
 lock=json.loads(Path("config/motor.lock.json").read_text())
 env=dict(os.environ,LD_LIBRARY_PATH=f"{qt}:{nemo}")
-nome="Escutenus-0.1.0-linux-x64-cpu"
+nome="Escutenus-0.1.1-linux-x64-cpu"
 if re.search(r"GGML_(CUDA|VULKAN):BOOL=ON",Path("build/nemo/CMakeCache.txt").read_text()):
     raise SystemExit("Gere o pacote CPU com o motor CPU.")
 

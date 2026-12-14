@@ -3,7 +3,7 @@
 set -euo pipefail
 raiz="$PWD"
 pasta="$raiz/${1:?informe uma nova pasta em data/testes}"
-pacote=Escutenus-0.1.0-linux-x64-cpu
+pacote=Escutenus-0.1.1-linux-x64-cpu
 mkdir -p "$pasta"
 mkdir "$pasta/extraido" "$pasta/home" "$pasta/comandos"
 (cd dist && sha256sum --check "$pacote.tar.gz.sha256")
