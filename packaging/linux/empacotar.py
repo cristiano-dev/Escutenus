@@ -19,7 +19,7 @@ dist.mkdir(exist_ok=True)
 nemo=raiz/"build/nemo/bin"
 lock=json.loads(Path("config/motor.lock.json").read_text())
 env=dict(os.environ,LD_LIBRARY_PATH=f"{qt}:{nemo}")
-nome="Escutenus-0.1.1-linux-x64-cpu"
+nome="Escutenus-0.1.2-linux-x64-cpu"
 if re.search(r"GGML_(CUDA|VULKAN):BOOL=ON",Path("build/nemo/CMakeCache.txt").read_text()):
     raise SystemExit("Gere o pacote CPU com o motor CPU.")
 
@@ -39,8 +39,8 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
     raiz_pacote=Path(tmp)/nome
     binario=raiz_pacote/"bin"
     licencas=raiz_pacote/"licencas"
-    for app in ("Escutenus","escutenus-motor"):
-        copiar(Path("build/release")/app,binario/app)
+    subprocess.run(["cmake","--install","build/release","--component","pacote_linux",
+                    "--prefix",str(raiz_pacote)],check=True)
     copiar("packaging/linux/Escutenus",raiz_pacote/"Escutenus")
     (raiz_pacote/"Escutenus").chmod(0o755)
     (binario/"qt.conf").write_text("[Paths]\nPlugins=../plugins\n")
@@ -62,9 +62,19 @@ with tempfile.TemporaryDirectory(dir=dist) as tmp:
                 copiar(origem,raiz_pacote/"lib"/lib)
     subprocess.run(["cmake",f"-DPACOTE={raiz_pacote}","-P","packaging/linux/limpar-rpath.cmake"],check=True)
     for alvo in [binario/"Escutenus",binario/"escutenus-motor",*(raiz_pacote/"plugins").rglob("*.so")]:
-        saida=subprocess.check_output(["ldd",alvo],env=dict(os.environ,LD_LIBRARY_PATH=str(raiz_pacote/"lib")),text=True)
+        ambiente=dict(os.environ,LC_ALL="C")
+        ambiente.pop("LD_LIBRARY_PATH",None)
+        # Plugins são carregados pelo processo Qt. Os executáveis precisam iniciar sozinhos.
+        if alvo.parent!=binario:
+            ambiente["LD_LIBRARY_PATH"]=str(raiz_pacote/"lib")
+        saida=subprocess.check_output(["ldd",alvo],env=ambiente,text=True)
         if "not found" in saida or str(raiz/".tools") in saida or str(raiz/"build") in saida:
             raise RuntimeError(f"Dependências incompletas em {alvo.name}")
+        for linha in saida.splitlines():
+            lib,sep,caminho=linha.strip().partition(" => ")
+            local=raiz_pacote/"lib"/lib
+            if sep and local.is_file() and Path(caminho.rsplit(" (",1)[0]).resolve()!=local.resolve():
+                raise RuntimeError(f"{alvo.name} não carregou {lib} do pacote")
     for projeto in ("LICENSE","NOTICE","THIRD_PARTY_NOTICES.md"):
         copiar(Path(".tools/sdk")/projeto,licencas/"nemo"/projeto)
     copiar(".tools/sdk/llama.cpp/LICENSE",licencas/"ggml/LICENSE")

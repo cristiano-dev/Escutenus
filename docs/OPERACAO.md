@@ -4,7 +4,7 @@ Este guia descreve as rotinas do operador e serve de roteiro para testar a inter
 
 ## Antes de usar a versão de desenvolvimento
 
-Use a distribuição local em **Somente prévia**. A edição Linux CPU foi ensaiada com fala sintética. A capacidade de operação contínua e o envio a equipamento físico permanecem em validação. Para verificar o carregamento sem abrir uma sessão, execute `./Escutenus --verificar` no diretório extraído. No Linux, o arquivo externo `Escutenus` é o iniciador do pacote.
+Use a distribuição local em **Somente prévia**. A edição Linux CPU foi ensaiada com fala sintética. A capacidade de operação contínua e o envio a equipamento físico permanecem em validação. Para verificar o carregamento sem abrir uma sessão, execute `./Escutenus --verificar` no diretório extraído. O iniciador na raiz confere a compatibilidade da CPU. A partir do pacote Linux 0.1.2 também é possível executar `./Escutenus` diretamente em `bin`. Mantenha as pastas `bin`, `lib` e `plugins` juntas.
 
 O botão **Gerenciar** no rodapé da lista permite renomear, duplicar e excluir. Ao iniciar a estação, o envio está sempre desligado. Ao fechar a janela, somente as preferências ficam salvas. Um WAV selecionado é reaberto para desenhar a forma de onda. A análise rápida nunca ativa um destino de rede.
 
