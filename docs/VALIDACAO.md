@@ -1,6 +1,6 @@
 # Registro de validação
 
-**Última execução em 13/12/2026.** Versão de avaliação em prévia, Linux x64 CPU. O motor executou o reconhecimento e a identificação de vozes com os dois modelos locais. A estação testada não sustentou duas entradas contínuas em tempo real. Não há homologação de transmissão.
+**Última execução em 14/12/2026.** Versão de avaliação em prévia, Linux x64 CPU. O motor executou o reconhecimento e a identificação de vozes com os dois modelos locais. A estação testada não sustentou duas entradas contínuas em tempo real. Não há homologação de transmissão.
 
 ## Evidências da base
 
@@ -24,7 +24,7 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
 | [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais e Windows |
 | [D · Entrada](ACEITE.md#cenario-d) | Parcial | [Enumeração no Linux e captura virtual](#entradas-linux), estéreo com fala sintética e reconhecimento real, compartilhamento e reconexão simulados. Faltam captura física e DeckLink |
-| [E · Legendas e saída](ACEITE.md#cenario-e) | Parcial em simulação | Grade e servidor TCP testados, sem equivalência quadro a quadro do receptor físico |
+| [E · Legendas e saída](ACEITE.md#cenario-e) | Aprovado nos ensaios simulados | [Monitor CC](#monitor-cc) em CC1 a CC4, controle de fluxo, reconexão e um WAV com inferência real em CC1 |
 | [E · Bancada](ACEITE.md#cenario-e) | Pendente | Recepção física no equipamento e serviços testados |
 | [F · Continuidade](ACEITE.md#cenario-f) | Perfil inicial reprovado. Ajuste parcial | [Ensaios em CPU](#capacidade). Um fluxo por dois minutos sem fila cheia. Dois fluxos abaixo de 1× |
 | [G · Distribuição](ACEITE.md#cenario-g) | Parcial em Linux CPU | Arquivo extraído e verificado nesta máquina. Faltam sistema limpo, Windows e GPU |
@@ -178,3 +178,32 @@ ctest --preset dev -R '^(audio.monitor|audio.compartilhamento|interface.entradas
 ```
 
 **Pacote Linux CPU.** O arquivo `dist/Escutenus-0.1.1-linux-x64-cpu.tar.gz` tem 849.106.437 bytes, SHA-256 `a401189ce4a0480692df8c0f8fe86498ec2085d13db44707813bee794fe593f3`. A conferência do pacote e dos 87 itens internos passou. O motor extraído abriu em prévia e repetiu a prova com os dois WAVs. Texto, tempos e vozes coincidiram com as referências isoladas. Resultados em `data/testes/interfaces/instalacao.log`. A captura física de microfone, linha e SDI continua pendente de bancada.
+
+<a id="monitor-cc"></a>
+
+## 14/12/2026 · Cenário E com Monitor CC
+
+**Simulação aprovada.** Escutenus em Linux x64, Qt 6.10.2, Monitor CC `cb46413` e Node.js 22.22.1. A autoverificação `npm run verificar` aprovou o emissor de referência em `^A2` e `^A3`. O teste [`saida.monitor_cc`](COMPILACAO.md#saída-simulada-com-monitor-cc) exerceu o gerador do Escutenus em `^A3`, variante 4, com paridade ímpar, ritmo de 29 pares/s e uma conexão por simulador. Cada caso começou com grade vazia e portas locais temporárias. A captura que já existia na porta padrão foi preservada.
+
+| Serviço | Roll-Up, base e largura | Caso sintético | RX | Pares sem as repetições do encoder | Prévias conferidas |
+| --- | --- | --- | ---: | ---: | ---: |
+| CC1 | 3, 15, 14 | Revisão da última palavra, linha anterior preservada | 45 bytes | 18 | 4 |
+| CC2 | 2, 14, 32 | Apóstrofo, quadrado, acentos e quebra | 59 bytes | 25 | 8 |
+| CC3 | 4, 4, 32 | Caractere estendido na margem e linha completa | 131 bytes | 61 | 4 |
+| CC4 | 3, 12, 8 | Troca de voz com `>>`, rolagem e pontuação | 79 bytes | 35 | 8 |
+
+**Reprodução e correções.** Em `eccb5d5`, CC1 recebeu `01 33 20 34 20 43 31 0d 94 2c 94 26 94 e0` antes do primeiro prompt. Ao fim dos quatro casos faltaram o último par e `03`. Em CC1 a tela terminou em `O BRASI`. Com `76e5693`, o cliente aguardou `2a` após o cabeçalho e escoou a escrita final. Na repetição, os eventos 41 a 46 de CC1 registraram RX `4c 80`, texto completo, RX `03`, comando `^C`, TX `2a` e desconexão. As parciais `O BRASIO` e `O BRASIL` produziram apenas a forma confirmada na linha 15, preservando `LINHA ANTERIOR` na 14, sem BS.
+
+Em CC3, após 31 letras A, o evento `EXTENDED` 44 do primeiro ensaio substituiu a 31ª letra por Ã. O fim da sequência era `c1 20 13 20`. Após `ec104d3`, os bytes `c1 80 94 ad 92 e0 20 80 13 20` preservaram as 31 letras, rolaram a grade e colocaram Ã na primeira coluna. A prévia passou a usar os mesmos símbolos que o receptor em CC2. O primeiro gabarito de CC3 previa uma quebra a mais. A linha com Ã, um espaço e 30 letras B ocupa exatamente 32 colunas. A revisão `7cc3372` inclui a expectativa corrigida.
+
+**Repetição por TCP.** Os bytes recebidos coincidiram com o cabeçalho, os pares gerados e o encerramento. Os eventos foram contínuos, com campo, serviço, texto e posição correspondentes às 24 prévias, sem erros de protocolo ou paridade. Gravações JSONL e prévias JSON por canal em `data/testes/monitor-cc-zrRLTs` antes e `data/testes/monitor-cc-0UCEoF` depois. O receptor Qt de `estacao.regras` testou prévia, reserva duplicada, Telnet fragmentado, recusa, porta ocupada, silêncio de dois segundos, XOFF/XON, segundo destino ativo e descarte de itens vencidos na pausa e na reconexão.
+
+**Decodificação em memória.** O ensaio local `sh data/testes/monitor-cc/matriz.sh` ligou a composição do Escutenus aos módulos Direct e Decoder do Monitor CC. As 7.800 combinações de CC1 a CC4, duas opções de caixa, larguras de 8 a 32, Roll-Up de 2 a 4 e todas as bases compatíveis passaram. Foram 27 publicações por combinação, 210.600 comparações de grade e 1.800.552 pares antes das repetições. Registro em `data/testes/monitor-cc/matriz.log`.
+
+**Inferência real e receptor simulado.** Um controlador local abriu o WAV sintético A de 11.981 ms do cenário A na `Estacao` a 1×, com áudio físico desabilitado. SHA-256 `e23227b50901acdaea6950b0438880b7f3af8a88b578b10d7f96d0bbc16000ef`. Xeon E3-1240 V2, 30 GiB, CPU, NeMo-Speech.cpp 0.3.1, pesos Q8_0 conferidos, R=1, uma instância, CC1, Roll-Up 3, base 15, largura 32, 29 pares/s e idade máxima de 60 s. O ensaio incluindo carga levou 19,421 s. Foram 28 palavras, uma troca de voz, 233 bytes RX e 112 pares. As 27 mudanças de prévia apareceram em ordem na decodificação, com grade final idêntica, sem perdas, descartes ou erros. Resultado em `data/testes/monitor-cc/wav.log`. Eventos temporizados da instância e gravação do receptor em `data/testes/monitor-cc/wav-JeZ4Ax/{A,CC1}.jsonl`, fora do Git.
+
+Os dois ensaios adicionais usam controladores locais em `data/testes/monitor-cc`. Para repetir o WAV nesta cópia, execute `sh data/testes/monitor-cc/compilar-wav.sh` na raiz do Escutenus. Na raiz do Monitor CC, execute `node --import tsx ../Escutenus/data/testes/monitor-cc/estacao-wav.mjs ../Escutenus/data/testes/ctest-20261214-224240/fontes/A.wav`. O teste de quatro canais no CTest dispensa esses controladores locais.
+
+**Suíte final em `7cc3372`.** Após `python3 scripts/preparar.py --offline`, o perfil `dev` foi configurado com `ESC_INFERENCIA=ON`, `ESC_TESTE_PIPEWIRE=ON` e `ESC_MONITOR_CC` apontando para o simulador. A compilação passou e `ctest --preset dev -V` aprovou os 14 testes em 205,95 s, sem ignorados. Registro em `data/testes/monitor-cc/suite-final.log` e arquivos de inferência por instância em `data/testes/ctest-20261214-224706`.
+
+**Limite da evidência.** O cliente fecha cada conexão depois de enviar `03`. O segundo prompt foi registrado pelo simulador. Os quatro serviços usaram portas distintas. A temporização dos campos, a inserção no sinal SDI, o compartilhamento da porta e a equivalência com um HD9084 físico continuam pendentes de bancada autorizada.
