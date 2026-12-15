@@ -133,6 +133,33 @@ private slots:
             for(const auto& tela:previas) for(const auto& texto:tela) QVERIFY(texto.size()<=12);
         }
     }
+    void margemDireita() {
+        const QString prefixo(31,'A');
+        Cea longa;
+        longa.publicar({prefixo+"Ã"});
+        QCOMPARE(longa.tela(),QStringList({prefixo,"Ã"}));
+        Cea palavra;
+        palavra.publicar({QString(27,'B')});
+        palavra.publicar({"MAÇÃ"});
+        QCOMPARE(palavra.tela(),QStringList({QString(27,'B'),"MAÇÃ"}));
+        Cea colado;
+        colado.publicar({prefixo});
+        colado.publicar({"—"},true);
+        QCOMPARE(colado.tela(),QStringList({prefixo,"—"}));
+        for(auto fim:QStringList{"A","á","à"}) {
+            Cea completa({{"maiusculas",false}});
+            completa.publicar({prefixo+fim});
+            QCOMPARE(completa.tela(),QStringList({prefixo+fim}));
+        }
+        Cea estreita({{"largura",31}});
+        estreita.publicar({QString(30,'C')+"É"});
+        QCOMPARE(estreita.tela(),QStringList({QString(30,'C')+"É"}));
+    }
+    void simbolos() {
+        Cea cea;
+        QCOMPARE(cea.publicar({"’█■"}),QByteArray::fromHex("a77f7f80"));
+        QCOMPARE(cea.tela(),QStringList({"'■■"}));
+    }
     void servicos() {
         QTcpServer servidor;
         QVERIFY(servidor.listen(QHostAddress::LocalHost));

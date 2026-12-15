@@ -7,8 +7,9 @@ char impar(int v) {return char(v | ((std::popcount(unsigned(v))%2==0) ? 128 : 0)
 const auto especiais=QStringLiteral("®°½¿™¢£♪à èâêîôû");
 const auto extensao1=QStringLiteral("ÁÉÓÚÜü‘¡*’—©℠•“”ÀÂÇÈÊËëÎÏïÔÙùÛ«»");
 const auto extensao2=QStringLiteral("ÃãÍÌìÒòÕõ{}\\^_|~ÄäÖöß¥¤│ÅåØø┌┐└┘");
-const auto substitutos=QStringLiteral("áéíóúç÷Ññ█");
+const auto substitutos=QStringLiteral("áéíóúç÷Ññ■");
 constexpr int codigos[]={42,92,94,95,96,123,124,125,126,127};
+bool estendido(QChar c) {return extensao1.contains(c) || extensao2.contains(c);}
 }
 
 Cea::Cea(QJsonObject op) :
@@ -40,7 +41,7 @@ QByteArray Cea::texto(QString& s) const {
         if(pos>=0) {
             alinhar();
             dados+=par(0x11,0x30+pos);
-        } else if (extensao1.contains(c) || extensao2.contains(c)) {
+        } else if (estendido(c)) {
             bool primeira=extensao1.contains(c);
             dados+=impar(' ');
             alinhar();
@@ -65,16 +66,21 @@ QByteArray Cea::publicar(const Palavra& p,bool colar) {
     auto s=p.texto.normalized(QString::NormalizationForm_C).simplified();
     if (s.isEmpty()) return {};
     if(maiusculas) s=s.toUpper();
+    s.replace(u'’',u'\'').replace(u'█',u'■');
     if(p.troca) {
         if(!grade.last().isEmpty()) rolar();
         s.prepend(">> ");
     }
     if(!grade.last().isEmpty()) {
-        if(grade.last().size()+s.size()+int(!colar)>largura) rolar();
+        // Na coluna 32 o cursor satura. O recuo implícito do código estendido
+        // apagaria a coluna 31 em vez do espaço de substituição.
+        const auto fim=grade.last().size()+s.size()+int(!colar);
+        if(fim>largura || (fim==32 && estendido(s.back()))) rolar();
         else if(!colar) s.prepend(' ');
     }
     while(!s.isEmpty()) {
         auto trecho=s.left(largura-grade.last().size());
+        if(trecho.size()==32 && estendido(trecho.back())) trecho.chop(1);
         s.remove(0,trecho.size());
         dados+=texto(trecho);
         grade.last()+=trecho;
