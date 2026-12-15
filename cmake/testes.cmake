@@ -4,6 +4,17 @@ add_executable(regras tests/unitarios/regras.cpp)
 target_link_libraries(regras PRIVATE estacao Qt6::Test)
 add_test(NAME estacao.regras COMMAND regras)
 
+set(ESC_MONITOR_CC "" CACHE PATH "Raiz do simulador Monitor CC com npm ci concluído")
+if(ESC_MONITOR_CC)
+    find_program(NODE_EXECUTABLE node REQUIRED)
+    add_executable(teste_monitor_cc tests/integracao/monitor_cc.cpp)
+    target_link_libraries(teste_monitor_cc PRIVATE estacao)
+    add_test(NAME saida.monitor_cc COMMAND "${NODE_EXECUTABLE}" --import tsx
+        "${PROJECT_SOURCE_DIR}/tests/integracao/monitor_cc.mjs" $<TARGET_FILE:teste_monitor_cc>
+        "${PROJECT_SOURCE_DIR}/data/testes")
+    set_tests_properties(saida.monitor_cc PROPERTIES WORKING_DIRECTORY "${ESC_MONITOR_CC}" TIMEOUT 30)
+endif()
+
 add_executable(teste_janela tests/integracao/janela.cpp assets/recursos.qrc)
 target_link_libraries(teste_janela PRIVATE interface_esc Qt6::Test)
 add_executable(teste_vozes tests/integracao/vozes.cpp)

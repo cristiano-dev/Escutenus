@@ -257,6 +257,10 @@ private slots:
         connect(&ciclo,&QTimer::timeout,&b,&Evertz::atualizar);
         ciclo.start(10);
         QVERIFY(previa.abrir(op,{}));
+        previa.adicionar("AB");
+        previa.atualizar();
+        QCOMPARE(previa.pendentes(),0);
+        QCOMPARE(previa.estado(),"Somente prévia");
         QVERIFY(destinos.isEmpty());
         QVERIFY(!receptor.hasPendingConnections());
         op["enviar"]=true;
@@ -288,7 +292,9 @@ private slots:
         QCOMPARE(cliente->readAll(),"ABCD");
         cliente->abort();
         QTRY_VERIFY(a.estado().contains("indisponível"));
+        a.adicionar("ZZ",450);
         QTRY_VERIFY(receptor.hasPendingConnections());
+        QCOMPARE(a.descartes,2);
         auto retomado=receptor.nextPendingConnection();
         QTRY_VERIFY(retomado->bytesAvailable()>=8);
         QCOMPARE(retomado->readAll(),QByteArray("\0013 4 C1\r"));

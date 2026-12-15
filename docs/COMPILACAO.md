@@ -61,6 +61,18 @@ Rode `build/dev/Escutenus` com os modelos preparados. A janela localiza o motor 
 
 Para ativar o código experimental de SDI no Linux, indique `-DESC_DECKLINK_INCLUDE=/caminho/Blackmagic/Linux/include` contendo DeckLinkAPI.h e DeckLinkAPIDispatch.cpp. Consulte [captura](https://sdk-doc.blackmagicdesign.com/decklink-sdk/HighLevel/capture.html) e [callback](https://sdk-doc.blackmagicdesign.com/decklink-sdk/DeckLinkAPI/interfaces/idecklinkinputcallback.html). A bancada deve testar SDI 1080i59,94 e áudio embutido de 48 kHz, 16 bits, em 2, 8 ou 16 canais. O adaptador opcional ainda não foi compilado com o SDK do fabricante. Não há adaptador COM do Windows nesta revisão.
 
+## Saída simulada com Monitor CC
+
+O teste opcional `saida.monitor_cc` requer Node.js 22.13 ou posterior e a raiz do projeto `monitor-cc` com `examples/verificar.mjs`. Na primeira instalação, execute `npm ci` nessa raiz. Confira o simulador com `npm run verificar`. Para exercitar o gerador do Escutenus, execute na raiz do Escutenus, ajustando o caminho do simulador se necessário.
+
+```sh
+cmake --preset dev -DESC_MONITOR_CC="$PWD/../monitor-cc"
+cmake --build --preset dev
+ctest --preset dev -R '^(estacao.regras|saida.monitor_cc)$' -V
+```
+
+O ensaio usa hipóteses sintéticas, os componentes de produção `Publicacao`, `Cea` e `Evertz` e quatro instâncias isoladas do simulador com paridade ativa. Cada uma abre portas HTTP e TCP temporárias em `127.0.0.1`. O CTest informa a pasta `data/testes/monitor-cc-*` com as prévias em JSON e as gravações do receptor em JSONL por serviço. Não é necessário iniciar o servidor padrão. Para desativar o teste opcional, reconfigure com `-DESC_MONITOR_CC=`.
+
 ## Pacotes locais
 
 No Linux x64, compile em release e execute `python3 packaging/linux/empacotar.py`. O script coleta o motor CPU, o Qt e os codecs utilizados, os modelos, licenças e o manifesto. Para outros layouts use `QT_LIB_DIR` e `QT_PLUGINS_DIR`. O pacote destina-se ao mesmo perfil de distribuição e CPU. Depende das bibliotecas de sistema compatíveis, incluindo glibc, X11, áudio e dependências dos codecs. O script de partida testa AVX e F16C. A compilação nativa pode requerer instruções adicionais. Antes de redistribuir, revise os termos das bibliotecas e dos modelos.
