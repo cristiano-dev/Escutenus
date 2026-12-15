@@ -4,9 +4,16 @@ O desenvolvimento está autorizado e a especificação está aprovada. Trabalhe 
 
 ## Entrada no projeto
 
-1. Leia o [README](README.md), o [produto](docs/PRODUTO.md) e a [arquitetura](docs/ARQUITETURA.md). Confira as evidências em [VALIDACAO](docs/VALIDACAO.md) e o estado dos arquivos antes de escolher a próxima tarefa.
+1. Consulte as seções do [README](README.md), do [produto](docs/PRODUTO.md) e da [arquitetura](docs/ARQUITETURA.md) relevantes para a tarefa. Ao retomar o desenvolvimento, confira as evidências em [VALIDACAO](docs/VALIDACAO.md) e o estado dos arquivos envolvidos.
 2. Consulte o [contrato do SDK](docs/SDK.md), o [design](docs/DESIGN.md) e o [aceite](docs/ACEITE.md) conforme o componente. Use as fontes oficiais na revisão fixada. Esta raiz contém o contexto necessário.
 3. Comece pela primeira capacidade ainda sem evidência. Implemente, teste, corrija e registre o resultado. Prossiga entre etapas sem pedir nova confirmação para trabalho já autorizado. Explique bloqueios reais e avance nas partes que puder validar.
+
+## Uso de contexto e tokens
+
+- Reutilize o contexto já disponível. Localize títulos, símbolos e ocorrências antes de ler arquivos extensos. Releia apenas o que mudou ou precisa de conferência.
+- Antes de executar comandos com saída extensa, direcione o conteúdo completo para arquivos locais por execução em `data/testes/<execucao>/`. Preserve o código de saída. Limite o que entra no contexto sem interromper o teste nem truncar os arquivos.
+- Em testes com mídia autorizada, guarde a transcrição integral por instância, com tempos, separada dos logs de diagnóstico e fora do Git. Traga primeiro o resultado, as métricas relevantes, as falhas e o caminho dos arquivos.
+- Para investigar uma falha, consulte o trecho por instância, intervalo de tempo, linhas ou termo. Amplie a leitura conforme necessário, inclusive até o conteúdo integral, em blocos se preciso. Em análises globais, prefira calcular os resultados localmente e trazer o resumo.
 
 ## Convenções e módulos
 
