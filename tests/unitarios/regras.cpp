@@ -141,43 +141,94 @@ private slots:
             QJsonObject op{{"cc",cc},{"enviar",true},{"host","127.0.0.1"},{"porta",int(servidor.serverPort())}};
             Cea cea(op);
             Evertz saida(reservas);
+            QTimer ciclo;
+            connect(&ciclo,&QTimer::timeout,&saida,&Evertz::atualizar);
+            ciclo.start(10);
             QVERIFY(saida.abrir(op,cea.iniciar()));
             QTRY_VERIFY(servidor.hasPendingConnections());
             auto cliente=servidor.nextPendingConnection();
             auto cabecalho=QByteArray("\0013 4 C")+QByteArray::number(cc)+"\r";
-            QTRY_COMPARE(cliente->bytesAvailable(),cabecalho.size()+6);
-            QCOMPARE(cliente->readAll(),cabecalho+cea.iniciar());
-            cliente->write(QByteArray::fromHex("ff"));
-            cliente->flush();
-            QTest::qWait(10);
-            cliente->write(QByteArray::fromHex("fb01"));
-            QTRY_COMPARE(cliente->bytesAvailable(),3);
-            QCOMPARE(cliente->readAll(),QByteArray::fromHex("fffe01"));
+            QTRY_VERIFY(cliente->bytesAvailable()>=cabecalho.size());
+            QCOMPARE(cliente->readAll(),cabecalho);
+            QVERIFY(saida.estado().contains("confirmação"));
             auto pares=cea.publicar({"AÇÃO"});
             pares+=cea.publicar({"OLÁ",0,0,2,true});
+            // Sonda de transporte. Um IAC literal só é duplicado em Telnet.
+            pares+=QByteArray::fromHex("ff80");
             saida.adicionar(pares);
-            QElapsedTimer espera;
-            espera.start();
-            while(saida.pendentes() && espera.elapsed()<3000) {
-                saida.atualizar();
+            if(cc%2==0) {
+                cliente->write(QByteArray::fromHex("ff"));
+                cliente->flush();
                 QTest::qWait(10);
+                cliente->write(QByteArray::fromHex("fb01"));
+                QTRY_VERIFY(cliente->bytesAvailable()>=3);
+                QCOMPARE(cliente->readAll(),QByteArray::fromHex("fffe01"));
+                pares.replace(QByteArray(1,char(255)),QByteArray(2,char(255)));
             }
+            cliente->write("\r\n");
+            QTest::qWait(30);
+            QCOMPARE(cliente->bytesAvailable(),0);
+            cliente->write("*");
+            QTRY_VERIFY(saida.estado().contains("conectado"));
+            auto esperado=cea.iniciar()+pares;
+            QTRY_VERIFY(cliente->bytesAvailable()>=esperado.size());
+            QCOMPARE(cliente->readAll(),esperado);
             QVERIFY(!saida.pendentes());
-            pares.replace(QByteArray(1,char(255)),QByteArray(2,char(255)));
-            QTRY_COMPARE(cliente->bytesAvailable(),pares.size());
-            QCOMPARE(cliente->readAll(),pares);
             saida.desligar();
             QTRY_COMPARE(cliente->bytesAvailable(),1);
             QCOMPARE(cliente->readAll(),QByteArray(1,3));
             QVERIFY(reservas.isEmpty());
         }
     }
+    void falhaConfirmacao_data() {
+        QTest::addColumn<QByteArray>("primeira");
+        QTest::addColumn<QByteArray>("segunda");
+        QTest::addColumn<QString>("motivo");
+        QTest::newRow("recusa")<<QByteArray("?\r")<<QByteArray("\n*")<<QString("recusou");
+        QTest::newRow("ocupado")<<QByteArray("BU")<<QByteArray("SY\r\n")<<QString("ocupado");
+        QTest::newRow("silencio")<<QByteArray()<<QByteArray()<<QString("sem resposta");
+    }
+    void falhaConfirmacao() {
+        QFETCH(QByteArray,primeira);
+        QFETCH(QByteArray,segunda);
+        QFETCH(QString,motivo);
+        QTcpServer receptor;
+        QVERIFY(receptor.listen(QHostAddress::LocalHost));
+        QSet<QString> destinos;
+        Evertz saida(destinos);
+        QTimer ciclo;
+        connect(&ciclo,&QTimer::timeout,&saida,&Evertz::atualizar);
+        ciclo.start(10);
+        QElapsedTimer prazo;
+        prazo.start();
+        QVERIFY(saida.abrir({{"host","127.0.0.1"},{"porta",int(receptor.serverPort())},
+                             {"enviar",true},{"reconectar",false}},"AB"));
+        saida.adicionar("XY");
+        QTRY_VERIFY(receptor.hasPendingConnections());
+        auto cliente=receptor.nextPendingConnection();
+        QTRY_VERIFY(cliente->bytesAvailable()>=8);
+        QCOMPARE(cliente->readAll(),QByteArray("\0013 4 C1\r"));
+        if(!primeira.isEmpty()) {
+            cliente->write(primeira);
+            cliente->flush();
+            QTest::qWait(20);
+            cliente->write(segunda);
+        }
+        QTRY_VERIFY_WITH_TIMEOUT(saida.estado().contains(motivo),3000);
+        if(primeira.isEmpty()) QVERIFY(prazo.elapsed()>=2000);
+        QTRY_COMPARE(cliente->state(),QTcpSocket::UnconnectedState);
+        QCOMPARE(cliente->bytesAvailable(),0);
+    }
     void transporte() {
         QTcpServer receptor;
         QVERIFY(receptor.listen(QHostAddress::LocalHost));
         QSet<QString> destinos;
-        QJsonObject op{{"host","127.0.0.1"},{"porta",int(receptor.serverPort())},{"idade",120}};
+        QJsonObject op{{"host","127.0.0.1"},{"porta",int(receptor.serverPort())},{"idade",500}};
         Evertz previa(destinos),a(destinos),b(destinos),duplicado(destinos);
+        QTimer ciclo;
+        connect(&ciclo,&QTimer::timeout,&a,&Evertz::atualizar);
+        connect(&ciclo,&QTimer::timeout,&b,&Evertz::atualizar);
+        ciclo.start(10);
         QVERIFY(previa.abrir(op,{}));
         QVERIFY(destinos.isEmpty());
         QVERIFY(!receptor.hasPendingConnections());
@@ -186,34 +237,41 @@ private slots:
         QVERIFY(!duplicado.abrir(op,"AB"));
         QTRY_VERIFY(receptor.hasPendingConnections());
         auto cliente=receptor.nextPendingConnection();
-        QTRY_VERIFY(cliente->bytesAvailable()>=10);
-        QCOMPARE(cliente->readAll(),QByteArray("\0013 4 C1\rAB"));
-        cliente->write("\023");
+        QTRY_VERIFY(cliente->bytesAvailable()>=8);
+        QCOMPARE(cliente->readAll(),QByteArray("\0013 4 C1\r"));
+        cliente->write("*\023");
         QTRY_VERIFY(a.estado().contains("espera"));
-        a.adicionar("XY");
-        a.atualizar();
+        a.adicionar("XY",450);
         op["cc"]=2;
         QVERIFY(b.abrir(op,{}));
         QTRY_VERIFY(receptor.hasPendingConnections());
         auto segundo=receptor.nextPendingConnection();
+        QTRY_VERIFY(segundo->bytesAvailable()>=8);
+        QCOMPARE(segundo->readAll(),QByteArray("\0013 4 C2\r"));
+        segundo->write("*");
         b.adicionar("OK");
-        b.atualizar();
-        QTRY_VERIFY(segundo->bytesAvailable()>=10);
-        QCOMPARE(segundo->readAll(),QByteArray("\0013 4 C2\rOK"));
-        QTest::qWait(150);
-        a.atualizar();
-        QCOMPARE(a.descartes,1);
+        QTRY_COMPARE(segundo->bytesAvailable(),2);
+        QCOMPARE(segundo->readAll(),"OK");
+        QTRY_COMPARE(a.descartes,1);
+        QCOMPARE(cliente->bytesAvailable(),0);
         cliente->write("\021");
         QTRY_VERIFY(a.estado().contains("conectado"));
         a.adicionar("CD");
-        a.atualizar();
-        QTRY_COMPARE(cliente->bytesAvailable(),2);
-        QCOMPARE(cliente->readAll(),"CD");
+        QTRY_COMPARE(cliente->bytesAvailable(),4);
+        QCOMPARE(cliente->readAll(),"ABCD");
         cliente->abort();
         QTRY_VERIFY(a.estado().contains("indisponível"));
-        QTest::qWait(1100);
-        a.atualizar();
         QTRY_VERIFY(receptor.hasPendingConnections());
+        auto retomado=receptor.nextPendingConnection();
+        QTRY_VERIFY(retomado->bytesAvailable()>=8);
+        QCOMPARE(retomado->readAll(),QByteArray("\0013 4 C1\r"));
+        QVERIFY(a.estado().contains("confirmação"));
+        a.adicionar("EF");
+        QTest::qWait(30);
+        QCOMPARE(retomado->bytesAvailable(),0);
+        retomado->write("*");
+        QTRY_COMPARE(retomado->bytesAvailable(),4);
+        QCOMPARE(retomado->readAll(),"ABEF");
         QTRY_COMPARE(a.conexoes,2);
         QCOMPARE(b.conexoes,1);
     }

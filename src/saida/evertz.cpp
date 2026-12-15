@@ -8,9 +8,14 @@ Evertz::Evertz(QSet<QString>& destinos):reservas(destinos) {
     connect(&socket,&QTcpSocket::readyRead,this,&Evertz::receber);
     connect(&socket,&QTcpSocket::connected,this,[this]{
         ++conexoes;
+        fase=Fase::Aguardando;
+        prazoConfirmacao=tempo.elapsed()+2000;
+        resposta.clear();
+        falha.clear();
+        telnet=false;
         pausado=false;
         negociacao=0;
-        socket.write(cabecalho+inicio);
+        if(socket.write(cabecalho)!=cabecalho.size()) socket.abort();
     });
     connect(&socket,&QTcpSocket::disconnected,this,[this]{
         tentar=tempo.elapsed()+1000;
@@ -26,9 +31,11 @@ Evertz::~Evertz() {
 void Evertz::desligar() {
     socket.disconnect(this);
     if(socket.state()==QTcpSocket::ConnectedState) {
-        socket.write(QByteArray(1,3));
+        if(fase!=Fase::Aguardando) socket.write(QByteArray(1,3));
+        // A sessão pode destruir o socket neste mesmo ciclo, sem outro evento de escrita.
+        socket.flush();
         socket.disconnectFromHost();
-    }
+    } else if(socket.state()==QTcpSocket::ConnectingState) socket.abort();
     if(!chave.isEmpty()) reservas.remove(chave);
     chave.clear();
     fila.clear();
@@ -52,6 +59,11 @@ bool Evertz::abrir(const QJsonObject& op,const QByteArray& comandos) {
     return true;
 }
 
+void Evertz::falhar(const QString& motivo) {
+    falha=motivo;
+    socket.abort();
+}
+
 void Evertz::receber() {
     // IAC DO/WILL e subnegociação podem atravessar leituras TCP.
     for(unsigned char b:socket.readAll()) {
@@ -68,9 +80,21 @@ void Evertz::receber() {
                 socket.write(recusa);
             }
             negociacao=0;
-        } else if(b==255) negociacao=255;
+        } else if(b==255) {
+            telnet=true;
+            negociacao=255;
+        }
         else if(b==19) pausado=true;
         else if(b==17) pausado=false;
+        else if(fase==Fase::Aguardando) {
+            if(resposta.isEmpty() && (b=='\r' || b=='\n')) continue;
+            resposta+=char(b);
+            // O asterisco que encerra uma recusa não confirma o modo direto.
+            if(resposta=="*") fase=Fase::Confirmado;
+            else if(resposta=="BUSY\r\n") return falhar("destino ocupado");
+            else if(resposta=="?\r\n*") return falhar("o destino recusou o comando");
+            else if(resposta.size()>=64) return falhar("resposta inválida");
+        }
     }
 }
 
@@ -89,11 +113,20 @@ void Evertz::atualizar() {
         tentar=agora+1500;
         socket.connectToHost(ip,porta);
     }
-    if(socket.state()!=QTcpSocket::ConnectedState || pausado || fila.isEmpty() ||
-       socket.bytesToWrite()>256 || agora<envio) return;
+    if(socket.state()!=QTcpSocket::ConnectedState) return;
+    if(fase==Fase::Aguardando) {
+        if(agora>=prazoConfirmacao) falhar("sem resposta");
+        return;
+    }
+    if(pausado || socket.bytesToWrite()>256) return;
+    if(fase==Fase::Confirmado) {
+        if(socket.write(inicio)!=inicio.size()) {socket.abort();return;}
+        fase=Fase::Enviando;
+    }
+    if(fila.isEmpty() || agora<envio) return;
     auto& bytes=fila.head().pares;
     auto par=bytes.left(2);
-    par.replace(QByteArray(1,char(255)),QByteArray(2,char(255)));
+    if(telnet) par.replace(QByteArray(1,char(255)),QByteArray(2,char(255)));
     if(socket.write(par)!=par.size()) {socket.abort();return;}
     bytes.remove(0,2);
     if(bytes.isEmpty()) fila.dequeue();
@@ -102,7 +135,9 @@ void Evertz::atualizar() {
 
 QString Evertz::estado() const {
     if(chave.isEmpty()) return "Somente prévia";
+    if(!falha.isEmpty()) return "Evertz indisponível · "+falha;
     if(socket.state()!=QTcpSocket::ConnectedState) return "Evertz indisponível";
+    if(fase==Fase::Aguardando) return "Aguardando confirmação do Evertz";
     return pausado?"Evertz em espera":"Evertz conectado";
 }
 }
