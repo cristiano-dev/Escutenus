@@ -5,6 +5,67 @@ using namespace esc;
 class JanelaTeste:public QObject {
     Q_OBJECT
 private slots:
+    void dispositivo() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto arquivo=dir.filePath("estado.json");
+        const auto resultado=qEnvironmentVariable("ESC_RESULTADO");
+        QDir().mkpath(resultado);
+        const auto gpu="GPU ("+qEnvironmentVariable("ESC_TESTE_GPU")+")";
+        Janela janela(qEnvironmentVariable("ESC_MODELOS"),arquivo);
+        janela.show();
+        auto estado=janela.findChild<QLabel*>("motor");
+        auto ajustes=janela.findChild<QToolButton*>("ajustesMotor");
+        QVERIFY(estado && ajustes);
+        QTRY_VERIFY_WITH_TIMEOUT(estado->text().contains("Motor pronto · CPU"),30000);
+
+        int indice=-1;
+        auto trocar=[&](QString atual,QString alvo,QString imagem) {
+            QTimer::singleShot(0,&janela,[&,atual,alvo,imagem]{
+                auto dlg=janela.findChild<QDialog*>();
+                QVERIFY(dlg);
+                // Fecha o diálogo mesmo se alguma verificação falhar antes de aplicar.
+                QTimer::singleShot(0,dlg,&QDialog::reject);
+                auto ativo=dlg->findChild<QLabel*>("dispositivoAtivo");
+                QVERIFY(ativo && ativo->text().contains("Em uso · "+atual));
+                auto botoes=dlg->findChildren<QPushButton*>("dispositivo");
+                QPushButton* proximo=nullptr;
+                for(auto b:botoes) {
+                    QCOMPARE(b->isChecked(),b->text()==atual);
+                    if(b->text()==alvo) proximo=b;
+                }
+                QVERIFY(proximo && proximo->isEnabled());
+                QVERIFY(dlg->grab().save(resultado+"/"+imagem+".png"));
+                proximo->click();
+                QVERIFY(proximo->isChecked());
+                if(alvo==gpu) {
+                    auto seletor=dlg->findChild<QWidget*>("gpu");
+                    QVERIFY(seletor);
+                    auto placas=seletor->findChild<QComboBox*>();
+                    QVERIFY(placas && placas->currentData().isValid());
+                    indice=placas->currentData().toInt();
+                }
+                QVERIFY(ativo->text().contains("Em uso · "+atual));
+                QVERIFY(estado->text().contains(atual));
+                auto caixa=dlg->findChild<QDialogButtonBox*>();
+                QVERIFY(caixa);
+                for(auto b:caixa->buttons())
+                    if(caixa->buttonRole(b)==QDialogButtonBox::AcceptRole) b->click();
+            });
+            ajustes->click();
+        };
+        trocar("CPU",gpu,"seletor-cpu");
+        QVERIFY(!estado->text().contains("CPU"));
+        QTRY_VERIFY_WITH_TIMEOUT(estado->text().contains("Motor pronto · "+gpu),30000);
+        QVERIFY(estado->toolTip().contains(QString("GPU %1").arg(indice)));
+        QFile preferencias(arquivo);
+        QVERIFY(preferencias.open(QFile::ReadOnly));
+        QCOMPARE(QJsonDocument::fromJson(preferencias.readAll()).object()["motor"].toObject()["gpu"].toInt(-1),indice);
+        preferencias.close();
+        trocar(gpu,"CPU","seletor-gpu");
+        QTRY_VERIFY_WITH_TIMEOUT(estado->text().contains("Motor pronto · CPU"),30000);
+    }
+
     void operacao() {
         qputenv("ESC_SEM_AUDIO_FISICO","1");
         QTemporaryDir dir;
@@ -55,6 +116,7 @@ private slots:
             };
             auto motor=janela.findChild<QLabel*>("motor");
             QTRY_VERIFY_WITH_TIMEOUT(motor->text().contains("pronto"),30000);
+            QVERIFY(motor->text().contains("CPU"));
             QTRY_VERIFY(lista->item(2)->toolTip().contains("WAV inválido"));
             QCOMPARE(lista->currentRow(),0);
             QVERIFY(!c->ativo() && c->id()!=a->id());

@@ -45,7 +45,16 @@ if(ESC_INFERENCIA)
     add_test(NAME motor.compartilhado COMMAND Python3::Interpreter
         "${PROJECT_SOURCE_DIR}/tests/integracao/cenario_a.py"
         $<TARGET_FILE:escutenus-motor> "${dados}/fontes" "${dados}/a")
-    add_test(NAME janela.operacao COMMAND teste_janela)
+    add_test(NAME janela.operacao COMMAND teste_janela operacao)
+    set(ESC_TESTE_GPU "" CACHE STRING "Testar a troca de CPU para CUDA ou Vulkan na janela")
+    if(ESC_TESTE_GPU)
+        add_test(NAME janela.dispositivo COMMAND teste_janela dispositivo)
+        set_tests_properties(janela.dispositivo PROPERTIES TIMEOUT 120 LABELS inferencia RESOURCE_LOCK motor
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;ESC_SEM_AUDIO_FISICO=1;ESC_TESTE_GPU=${ESC_TESTE_GPU};${ambiente}")
+        if(WIN32)
+            set_property(TEST janela.dispositivo APPEND PROPERTY ENVIRONMENT "QT_QPA_FONTDIR=$ENV{WINDIR}/Fonts")
+        endif()
+    endif()
     add_test(NAME legendas.vozes COMMAND teste_vozes "${dados}")
     add_test(NAME motor.canais_recuperacao COMMAND teste_fluxos)
     set_tests_properties(audio.sintese PROPERTIES FIXTURES_SETUP sintetico)

@@ -11,6 +11,7 @@ class Janela:public QWidget {
     QListWidget* lista;
     QLabel* estado;
     QJsonObject motor, dispositivos, ajustes;
+    bool carregando=true;
     qint64 ram=0;
     double cpu=0;
     QString gpu;

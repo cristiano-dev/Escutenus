@@ -22,7 +22,7 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | [A · Motor](ACEITE.md#cenario-a) | Aprovado no ensaio sintético em CPU | [Inferência real](#motor-cpu) |
 | [B · Sessões e WAV](ACEITE.md#cenario-b) | Parcial em Linux | 1× sem alto-falante, rápido, pausa, retomada, troca de painel e cancelamento. Falta sincronismo audível |
 | [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
-| [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux e [Windows](#windows-vulkan) | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais |
+| [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux e [Windows](#windows-vulkan) | Janela, persistência, [seletor de dispositivo](#seletor-dispositivo) e conferência das opções nativas. Faltam efeitos individuais |
 | [D · Entrada](ACEITE.md#cenario-d) | Parcial | [DeckLink Studio 4K no Windows](#sdi-windows), [captura virtual no Linux](#entradas-linux) e reconexão simulada. Faltam sinais físicos distinguíveis, compartilhamento e reconexão em bancada |
 | [E · Legendas e saída](ACEITE.md#cenario-e) | Aprovado nos ensaios simulados | [Monitor CC](#monitor-cc) em CC1 a CC4, controle de fluxo, reconexão e um WAV com inferência real em CC1 |
 | [E · Bancada](ACEITE.md#cenario-e) | Pendente | Recepção física no equipamento e serviços testados |
@@ -233,3 +233,19 @@ A bancada autorizou até 15 s de medição. A primeira captura de 10 s retornou 
 **Simulação e regressão.** O teste de compartilhamento falhou na primeira compilação incremental. O Ninja reutilizou um objeto anterior à mudança de `Captura`. O prefixo de inclusões do MSVC em português apareceu com codificação divergente. Após recompilar o simulador com o identificador SDI e aguardar o primeiro bloco de cada geração, as duas rotas passaram em oito repetições. O perfil `dev` passou em 6/6. Em Release, 12/13 passaram na primeira execução, incluindo inferência com WAVs sintéticos. O teste corrigido, `audio.sdi` e `interface.entradas` passaram nas três repetições em Release. Registros em `ctest-dev2.log`, `ctest-release.log` e `ctest-release-sdi.log`.
 
 **Pendente.** Repetir em bancada com sinais diferentes em cada canal, duas instâncias simultâneas e desconexão e retomada controladas. A prova física mediu apenas a entrada de áudio. O adaptador Linux não foi ensaiado nesta estação.
+
+<a id="seletor-dispositivo"></a>
+
+## 19/12/2026 · Seletor de dispositivo no Windows
+
+Sobre `9c3f355`, no [ambiente Windows x64 com Vulkan](#windows-vulkan), com NeMo-Speech.cpp 0.3.1, Qt 6.10.2 e GeForce GTX 1650. Preparação offline, preferências de teste isoladas e áudio físico desligado.
+
+**Simulação aprovada.** O teste `interface.parametros` conferiu CPU, CUDA e Vulkan, variantes indisponíveis, duas placas Vulkan intercaladas com uma CUDA, restauração do índice salvo e retorno ao padrão CPU.
+
+**Troca com motor real aprovada.** O teste [`janela.dispositivo`](COMPILACAO.md#windows-x64-com-msvc-e-vulkan) abriu a janela em CPU, selecionou Vulkan, verificou a indicação do dispositivo anterior até a aplicação, confirmou a GPU 0 no motor e nas preferências e voltou à CPU. O motor comparou o dispositivo aberto pelo reconhecedor com o índice configurado. O teste não abriu fluxos de áudio nem mediu desempenho.
+
+**Regressão aprovada.** A compilação limpa passou nos seis testes de desenvolvimento e nos 14 de Release com `ESC_INFERENCIA=ON` e `ESC_TESTE_GPU=Vulkan` (258,18 s com dois testes em paralelo). O indicador na barra superior ficou legível em 1240×790 e 900×600. As primeiras capturas do Qt em modo `offscreen` não carregaram as fontes. A repetição com `QT_QPA_FONTDIR` apontando para as fontes do Windows permitiu conferir os rótulos. O CTest do seletor passou a definir esse caminho no Windows. Registros em `data/testes/seletor-dispositivo-20261219230958/` e resultados sintéticos por fluxo em `data/testes/ctest-20261219-201648/`.
+
+**Verificação final aprovada.** Após simplificar o cabeçalho e ampliar a cobertura de teclado e pesquisa, passaram 6/6 em desenvolvimento e 3/3 na repetição direcionada em Release (`janela.dispositivo`, `interface.parametros` e `interface.entradas`). A troca levou 31,58 s com três inicializações. Capturas em `data/testes/ctest-20261219-202356/`. A instalação local em `dist/Escutenus-win64` conservou os dois executáveis idênticos aos compilados. Com o PATH limitado ao Windows, `Escutenus.exe --verificar` retornou “Motor pronto em prévia” e código 0.
+
+**Pendente.** Repetir com um pacote CUDA em hardware compatível e validar a seleção física entre várias placas. A simulação cobre a interface dessas configurações.

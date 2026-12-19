@@ -10,6 +10,12 @@ O botão **Gerenciar** no rodapé da lista permite renomear, duplicar e excluir.
 
 O perfil inicial de CPU usa quatro threads, contexto RNNT 3 (bloco de 320 ms), bloco de voz 26, FIFO 32, cache 128 e lote desligado. Configurações anteriores não são sobrescritas. Para adotar os ajustes iniciais, abra a engrenagem, confira as instâncias afetadas, use **Restaurar padrões de IA** e aplique. A primeira identificação de voz pode demorar mais que o primeiro texto. Na prova sintética, algumas palavras saíram sem voz.
 
+## Escolher o dispositivo do motor
+
+A barra superior mostra o dispositivo em uso quando o motor está pronto. Na engrenagem, abra **Ajustes globais → Dispositivo**. Escolha **CPU** (padrão), **GPU (CUDA)** ou **GPU (Vulkan)**. Se houver várias placas para a mesma opção, escolha uma pelo nome na lista. As opções em cinza dependem do pacote instalado, da placa e do driver.
+
+O destaque indica a escolha para a próxima recarga. O campo **Em uso** mantém o dispositivo atual até a troca. Confira as instâncias afetadas e clique em **Aplicar e recarregar**. Aguarde **Motor pronto** e confira o dispositivo na barra superior. As instâncias ativas voltam em prévia.
+
 ## Abrir uma programação
 
 1. Confira o estado do motor na barra superior. A engrenagem mostra a versão, os modelos em uso e o dispositivo de processamento.

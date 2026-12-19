@@ -13,8 +13,10 @@ struct Parametro {
             .arg(chave,ajuda).arg(minimo).arg(maximo).arg(unidade).arg(sdk).arg(padrao);
     }
 };
+inline const Parametro dispositivoMotor{
+    "asr.backend.gpu","Dispositivo","A CPU é o padrão. CUDA e Vulkan dependem do pacote instalado, da placa e do driver.","índice",0,-1,-1,15};
 inline const QList<Parametro> globais{
-    {"asr.backend.gpu","Dispositivo","−1 para CPU. Índices de GPU exigem o pacote CUDA ou Vulkan correspondente.","índice",0,-1,-1,15},
+    dispositivoMotor,
     {"asr.backend.threads","Threads de CPU","Zero usa a seleção automática. Mais threads aumentam a disputa entre fluxos.","threads",0,4,0,128},
     {"asr.streaming.rnnt_right_context","Contexto à direita","−1 usa o máximo do modelo. Cada quadro acrescenta 80 ms à janela RNNT.","quadros",1,3,-1,13},
     {"asr.endpointing.stop_history_eou_ms","Silêncio global","Silêncio antes do fechamento da fala quando a detecção está ligada.","ms",800,800,80,15000},

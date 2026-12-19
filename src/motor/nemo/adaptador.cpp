@@ -2,6 +2,7 @@
 #include "manifesto.h"
 #include "configuracao/catalogo.h"
 #include "recognizer.h"
+#include "ggml-backend.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QJsonDocument>
@@ -11,6 +12,26 @@
 namespace esc {
 namespace asr = nemo_speech::asr;
 namespace {
+QJsonArray placasDoMotor(const asr::Recognizer& rec) {
+    // Mesma ordem de índices do BackendManager do NeMo, incluindo GPUs integradas.
+    const auto backend=rec.model()->backend_manager().gpu_backend_handle();
+    const auto ativa=backend ? ggml_backend_get_device(backend) : nullptr;
+    QJsonArray placas;
+    int indiceAtivo=-1;
+    for(size_t i=0;i<ggml_backend_dev_count() && placas.size()<=dispositivoMotor.maximo;++i) {
+        const auto placa=ggml_backend_dev_get(i);
+        const auto tipo=ggml_backend_dev_type(placa);
+        if(tipo!=GGML_BACKEND_DEVICE_TYPE_GPU && tipo!=GGML_BACKEND_DEVICE_TYPE_IGPU) continue;
+        if(placa==ativa) indiceAtivo=int(placas.size());
+        const auto registro=ggml_backend_dev_backend_reg(placa);
+        placas.append(QJsonObject{{"backend",QString::fromUtf8(ggml_backend_reg_name(registro))},
+                                  {"nome",QString::fromUtf8(ggml_backend_dev_description(placa))}});
+    }
+    if(indiceAtivo!=rec.config().backend.gpu)
+        throw std::runtime_error("O dispositivo ativo não corresponde ao solicitado.");
+    return placas;
+}
+
 std::string verificar(const QString& pasta, const QJsonObject& modelo) {
     QFile f(QDir(pasta).filePath(modelo["file"].toString()));
     QCryptographicHash hash(QCryptographicHash::Sha256);
@@ -108,7 +129,8 @@ Motor::Motor(const QString& pasta, const QJsonObject& ajustes) : impl(std::make_
     for (const auto& lang: rec.supported_languages()) idiomas.append(QString::fromStdString(lang));
     impl->info = {{"efetivos",recebidos},{"versao",lock["sdk"].toObject()["version"]},{"modelos",modelos},{"idiomas",idiomas},
                   {"lote",rec.config().batching.enabled},{"threads",rec.config().backend.threads},
-                  {"gpu",rec.config().backend.gpu},{"reconhecedores",int(bool(impl->reconhecedor))},
+                  {"gpu",rec.config().backend.gpu},{"gpus",placasDoMotor(rec)},
+                  {"reconhecedores",int(bool(impl->reconhecedor))},
                   {"asr",int(bool(rec.model()))},{"diar",int(bool(rec.diar_model()))}};
 }
 

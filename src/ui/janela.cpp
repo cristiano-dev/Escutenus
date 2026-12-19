@@ -1,6 +1,19 @@
 #include "janela.h"
 
 namespace esc {
+namespace {
+QString dispositivoAtivo(const QJsonObject& dados,bool detalhar=false) {
+    if(dados.isEmpty()) return "Sem dispositivo ativo";
+    const auto indice=dados.value("gpu").toInt(-1);
+    if(indice<0) return "CPU";
+    const auto placa=dados.value("gpus").toArray().at(indice).toObject();
+    if(placa.isEmpty()) return QString("GPU %1").arg(indice);
+    auto nome=QString("GPU (%1)").arg(placa["backend"].toString());
+    if(detalhar) nome+=QString(" · GPU %1 · %2").arg(indice).arg(placa["nome"].toString());
+    return nome;
+}
+}
+
 Janela::Janela(QString pasta,QString preferencias):servico(new Estacao(pasta)),caminho(preferencias) {
     setWindowTitle("Escutenus");
     setWindowIcon(icone("marca"));
@@ -26,6 +39,7 @@ Janela::Janela(QString pasta,QString preferencias):servico(new Estacao(pasta)),c
     topo->addWidget(estado);
     topo->addSpacing(12);
     auto preferenciasMotor=new QToolButton;
+    preferenciasMotor->setObjectName("ajustesMotor");
     preferenciasMotor->setIcon(icone("ajustes"));
     preferenciasMotor->setIconSize({21,21});
     preferenciasMotor->setToolTip("Configurações globais e diagnóstico");
@@ -175,16 +189,21 @@ void Janela::receber(QJsonObject r) {
     }
     if(tipo=="pronto") {
         gpu.clear();
+        carregando=false;
         motor=r;
-        emit disponibilidade(true);
-        estado->setText("●  Motor pronto");
+        const auto dados=motor["motor"].toObject();
+        estado->setText("●  Motor pronto · "+dispositivoAtivo(dados));
+        estado->setToolTip(dispositivoAtivo(dados,true));
         estado->setStyleSheet("color:#55edb3");
+        emit disponibilidade(true);
     } else if(tipo=="offline" || tipo=="erro") {
+        if(tipo=="erro") estado->setToolTip(r["motivo"].toString());
+        else if(!motor.isEmpty()) estado->setToolTip({});
         motor={};
-        emit disponibilidade(false);
+        carregando=false;
         estado->setText("●  Motor indisponível");
         estado->setStyleSheet("color:#ffb169");
-        if(tipo=="erro") estado->setToolTip(r["motivo"].toString());
+        emit disponibilidade(false);
     } else if(tipo=="fontes") dispositivos=r;
     if(r.contains("ram")) {ram=r["ram"].toInteger();cpu=r["cpu"].toDouble();}
     for(int i=0;i<paineis->count();++i)
@@ -195,6 +214,9 @@ void Janela::configurar() {
     dlg.setWindowTitle("Motor e diagnóstico");
     dlg.resize(680,610);
     auto l=new QVBoxLayout(&dlg);
+    auto atual=rotulo({},"dispositivoAtivo");
+    atual->setWordWrap(true);
+    l->addWidget(atual);
     auto abas=new QTabWidget;
     auto editor=new Editor(true);
     editor->parametros();
@@ -212,14 +234,24 @@ void Janela::configurar() {
     l->addWidget(aviso);
     auto botoes=new QDialogButtonBox;
     botoes->addButton("Cancelar",QDialogButtonBox::RejectRole);
-    botoes->addButton("Aplicar e recarregar",QDialogButtonBox::AcceptRole);
+    auto aplicar=botoes->addButton("Aplicar e recarregar",QDialogButtonBox::AcceptRole);
     l->addWidget(botoes);
     connect(botoes,&QDialogButtonBox::accepted,&dlg,&QDialog::accept);
     connect(botoes,&QDialogButtonBox::rejected,&dlg,&QDialog::reject);
+    auto atualizarSeletor=[&]{
+        const auto dados=motor.value("motor").toObject();
+        const auto placas=dados["gpus"].toArray();
+        atual->setText(dados.isEmpty() ? estado->text() : "Em uso · "+dispositivoAtivo(dados,placas.size()>1));
+        atual->setToolTip(estado->toolTip());
+        editor->atualizarDispositivos(placas,dados["gpu"].toInt(-1));
+        aplicar->setEnabled(!carregando);
+    };
+    connect(this,&Janela::disponibilidade,&dlg,atualizarSeletor);
+    atualizarSeletor();
     QTimer amostra;
     auto atualizar=[&]{
-        auto dados=motor["motor"].toObject();
-        QString destino=dados["gpu"].toInt(-1)<0?"CPU":QString("GPU %1").arg(dados["gpu"].toInt());
+        const auto dados=motor.value("motor").toObject();
+        QString destino=dispositivoAtivo(dados,true);
         QString s=QString("NeMo-Speech.cpp 0.3.1 · %1 · %2 MiB RSS · %3 ativas\n")
                   .arg(destino).arg(ram/1048576).arg(ativas.size());
         s+=QString("CPU do motor %1% (100% por núcleo)\n").arg(cpu,0,'f',1);
@@ -234,6 +266,9 @@ void Janela::configurar() {
     if(dlg.exec()==QDialog::Accepted) {
         ajustes=editor->valores();
         salvar();
+        motor={};
+        carregando=true;
+        estado->setToolTip({});
         estado->setText("●  Recarregando motor…");
         emit comando({{"tipo","motor"},{"config",ajustes}});
     }

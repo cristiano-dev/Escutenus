@@ -2,7 +2,7 @@ QWidget { background:#23262b; color:#f0f2f5; font-family:"Inter","Segoe UI","Dej
 QFrame#barra,QFrame#lateral,QFrame#barra QLabel,QFrame#lateral QLabel,QListWidget#lista { background:#1b1e23; }
 QLabel#titulo { font-size:27px; font-weight:700; }
 QLabel#marca { font-weight:700; font-size:20px; }
-QLabel#secao { font-size:17px; font-weight:600; }
+QLabel#secao,QLabel#dispositivoAtivo { font-size:17px; font-weight:600; }
 QLabel#detalhe { color:#b4bac5; }
 QLabel#aviso { color:#ffc66f; }
 QListWidget,QTreeWidget,QListView,QScrollArea { border:0; outline:0; }
@@ -18,6 +18,9 @@ QPushButton#principal { background:#55edb3; border-color:#55edb3; color:#132622;
 QPushButton#plano,QToolButton { background:transparent; border:1px solid transparent; text-align:left; }
 QPushButton:hover,QPushButton#plano:hover,QToolButton:hover { background:#414851; }
 QPushButton#principal:hover { background:#88ffcd; }
+QPushButton#dispositivo { padding:7px 6px; }
+QPushButton#dispositivo:checked { background:#27443f; border-color:#55edb3; color:#73f6c3; font-weight:600; }
+QPushButton#dispositivo:focus { border-color:white; }
 QPushButton:disabled,QToolButton:disabled,QPushButton#principal:disabled { background:#303339; color:#828892; border-color:#34373d; }
 QLineEdit,QPlainTextEdit,QSpinBox,QDoubleSpinBox,QComboBox { background:#191c20; border:1px solid #454b54; padding:6px; border-radius:5px; selection-background-color:#26604f; }
 QLineEdit:focus,QComboBox:focus,QPushButton:focus,QSpinBox:focus,QDoubleSpinBox:focus,QPlainTextEdit:focus,QToolButton:focus { border:1px solid #5ce9b2; }

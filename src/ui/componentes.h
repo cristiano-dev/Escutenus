@@ -32,10 +32,12 @@ protected:
     void keyPressEvent(QKeyEvent* e) override;
 };
 
+class SeletorDispositivo;
 class Editor:public QWidget {
     QFormLayout* form;
     QMap<QString,QWidget*> campos;
     QJsonObject padroes;
+    SeletorDispositivo* dispositivo=nullptr;
     bool global;
     void dependencias();
 public:
@@ -45,6 +47,7 @@ public:
     QLineEdit* linha(QString chave,QString titulo);
     explicit Editor(bool compartilhado=false);
     void parametros();
+    void atualizarDispositivos(const QJsonArray& placas,int indice);
     void definir(const QJsonObject& valores);
     QJsonObject valores() const;
     void idiomas(QStringList nomes);

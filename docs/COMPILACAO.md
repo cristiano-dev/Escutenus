@@ -114,6 +114,8 @@ cmake --install build/release --prefix "$PWD/dist/Escutenus-win64"
 & .\dist\Escutenus-win64\bin\Escutenus.exe --verificar
 ```
 
-Abra `dist\Escutenus-win64\bin\Escutenus.exe` pelo Explorador para usar o áudio físico em uma sessão normal. Mantenha a pasta inteira, incluindo `plugins\platforms`, `bin\models` e `bin\qt.conf`. O pacote inclui os plugins `windows` e `offscreen` e a biblioteca OpenMP. A CPU é o padrão. Para usar a primeira GPU, selecione **Ajustes globais → Dispositivo**, informe **0** e clique em **Aplicar e recarregar**.
+Abra `dist\Escutenus-win64\bin\Escutenus.exe` pelo Explorador para usar o áudio físico em uma sessão normal. Mantenha a pasta inteira, incluindo `plugins\platforms`, `bin\models` e `bin\qt.conf`. O pacote inclui os plugins `windows` e `offscreen` e a biblioteca OpenMP. A CPU é o padrão. Para usar Vulkan, escolha **Ajustes globais → Dispositivo → GPU (Vulkan)** e clique em **Aplicar e recarregar**. Consulte o [guia de operação](OPERACAO.md#escolher-o-dispositivo-do-motor).
+
+Para testar a troca pela janela em hardware compatível, configure com `cmake --preset release -DESC_INFERENCIA=ON -DESC_TESTE_GPU=Vulkan`, compile e rode `ctest --preset release -R janela.dispositivo`. Para o pacote CUDA, use `-DESC_TESTE_GPU=CUDA`. O teste usa preferências temporárias, verifica a troca de CPU para a placa escolhida e retorna à CPU. Para desabilitar o teste opcional, configure com `-DESC_TESTE_GPU=`.
 
 O [ensaio local em Windows](VALIDACAO.md#windows-vulkan) usou essa pasta. A geração do instalador NSIS com `cpack --config build/release/CPackConfig.cmake -B dist` e o ensaio em máquina limpa continuam pendentes.

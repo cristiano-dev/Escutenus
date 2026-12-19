@@ -105,6 +105,66 @@ void Onda::keyPressEvent(QKeyEvent* e) {
     else QWidget::keyPressEvent(e);
 }
 
+class SeletorDispositivo:public QWidget {
+    const QStringList tipos{"CPU","CUDA","Vulkan"};
+    QButtonGroup* opcoes=new QButtonGroup(this);
+    QComboBox* placas=new QComboBox;
+    QLabel* detalhe=rotulo({},"detalhe");
+    QJsonArray disponiveis;
+
+    void listar(int tipo,int indice=-1) {
+        opcoes->button(tipo)->setChecked(true);
+        placas->clear();
+        for(int i=0;i<disponiveis.size();++i) {
+            const auto placa=disponiveis.at(i).toObject();
+            if(placa["backend"]==tipos[tipo])
+                placas->addItem(QString("GPU %1 · %2").arg(i).arg(placa["nome"].toString()),i);
+        }
+        if(placas->count()) placas->setCurrentIndex(qMax(0,placas->findData(indice)));
+        placas->setVisible(placas->count()>1);
+        detalhe->setText(placas->count()==1 ? disponiveis.at(valor()).toObject()["nome"].toString() : QString());
+        detalhe->setVisible(!detalhe->text().isEmpty());
+    }
+public:
+    SeletorDispositivo() {
+        auto coluna=new QVBoxLayout(this);
+        coluna->setContentsMargins(0,0,0,0);
+        auto linha=new QHBoxLayout;
+        for(int i=0;i<tipos.size();++i) {
+            auto b=botao(i==0?"CPU":"GPU ("+tipos[i]+")","dispositivo");
+            b->setCheckable(true);
+            b->setAutoDefault(false);
+            opcoes->addButton(b,i);
+            linha->addWidget(b,1);
+        }
+        coluna->addLayout(linha);
+        placas->setAccessibleName("Placa de vídeo");
+        placas->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        coluna->addWidget(placas);
+        detalhe->setWordWrap(true);
+        coluna->addWidget(detalhe);
+        connect(opcoes,&QButtonGroup::idClicked,this,[this](int tipo){listar(tipo,valor());});
+        atualizar({},-1);
+    }
+    int valor() const {return placas->currentIndex()<0 ? -1 : placas->currentData().toInt();}
+    void definir(int indice) {
+        const auto tipo=tipos.indexOf(disponiveis.at(indice).toObject()["backend"].toString());
+        listar(qMax(0,int(tipo)),indice);
+    }
+    void atualizar(const QJsonArray& gpus,int indice) {
+        disponiveis=gpus;
+        for(int i=1;i<tipos.size();++i) {
+            bool disponivel=false;
+            for(auto placa:gpus) if(placa.toObject()["backend"]==tipos[i]) disponivel=true;
+            auto b=opcoes->button(i);
+            b->setEnabled(disponivel);
+            b->setToolTip(disponivel ? QString() : tipos[i]+" indisponível. Confira o pacote, a placa e o driver.");
+            b->setAccessibleDescription(b->toolTip());
+        }
+        definir(indice);
+    }
+};
+
 Editor::Editor(bool compartilhado):form(new QFormLayout(this)),global(compartilhado) {
     form->setContentsMargins(4,12,12,8);
     form->setSpacing(12);
@@ -151,6 +211,13 @@ void Editor::parametros() {
     busca->setClearButtonEnabled(true);
     form->addRow(busca);
     if(global) {
+        dispositivo=new SeletorDispositivo;
+        dispositivo->setObjectName(chave(dispositivoMotor));
+        dispositivo->setToolTip(dispositivoMotor.chave+"\n"+dispositivoMotor.ajuda+"\nAo recarregar o motor.");
+        form->addRow(dispositivoMotor.nome,dispositivo);
+        form->labelForField(dispositivo)->setToolTip(dispositivo->toolTip());
+        campos["gpu"]=dispositivo;
+        padroes["gpu"]=dispositivoMotor.padrao;
         opcao("enable","Detectar fim de fala",true)->setToolTip("asr.endpointing.enable · padrão do SDK desligado");
         auto lote=opcao("enabled","Agrupar inferências em lote",false);
         lote->setToolTip("asr.batching.enabled · aumenta a espera para agrupar fluxos");
@@ -169,6 +236,7 @@ void Editor::parametros() {
         padroes["phrases"]="";
     }
     for(const auto& p:(global?globais:locais)) {
+        if(chave(p)=="gpu") continue;
         QWidget* campo;
         if(chave(p)=="rnnt_right_context") {
             auto b=new QComboBox;
@@ -212,10 +280,10 @@ void Editor::dependencias() {
         if(!w) continue;
         if(p.chave.startsWith("asr.batching.")) w->setEnabled(static_cast<QCheckBox*>(campos["enabled"])->isChecked());
         if(p.chave.startsWith("asr.diar.")) w->setEnabled(static_cast<QComboBox*>(campos["preset"])->currentIndex()==0);
-#ifndef ESC_GPU
-        if(chave(p)=="gpu") w->setEnabled(false);
-#endif
     }
+}
+void Editor::atualizarDispositivos(const QJsonArray& placas,int indice) {
+    if(dispositivo) dispositivo->atualizar(placas,indice);
 }
 void Editor::idiomas(QStringList nomes) {
     auto b=static_cast<QComboBox*>(campos["language_code"]);
@@ -228,7 +296,8 @@ void Editor::idiomas(QStringList nomes) {
 void Editor::definir(const QJsonObject& valores) {
     for(auto [k,w]:campos.asKeyValueRange()) {
         auto v=valores.contains(k)?valores.value(k):padroes.value(k);
-        if(auto b=qobject_cast<QDoubleSpinBox*>(w)) b->setValue(v.toDouble());
+        if(w==dispositivo) dispositivo->definir(v.toInt(-1));
+        else if(auto b=qobject_cast<QDoubleSpinBox*>(w)) b->setValue(v.toDouble());
         else if(auto b=qobject_cast<QSpinBox*>(w)) b->setValue(v.toInt());
         else if(auto b=qobject_cast<QLineEdit*>(w)) b->setText(v.toString());
         else if(auto b=qobject_cast<QCheckBox*>(w)) b->setChecked(v.toBool());
@@ -246,7 +315,8 @@ void Editor::definir(const QJsonObject& valores) {
 QJsonObject Editor::valores() const {
     QJsonObject r;
     for(auto [k,w]:campos.asKeyValueRange()) {
-        if(auto b=qobject_cast<QDoubleSpinBox*>(w)) r[k]=b->value();
+        if(w==dispositivo) r[k]=dispositivo->valor();
+        else if(auto b=qobject_cast<QDoubleSpinBox*>(w)) r[k]=b->value();
         else if(auto b=qobject_cast<QSpinBox*>(w)) r[k]=b->value();
         else if(auto b=qobject_cast<QLineEdit*>(w)) r[k]=b->text().trimmed();
         else if(auto b=qobject_cast<QCheckBox*>(w)) r[k]=b->isChecked();

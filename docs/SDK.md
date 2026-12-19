@@ -44,7 +44,7 @@ Aplicar na criação do motor. Antes de recriá-lo, identificar todas as instân
 
 | Grupo | Chaves nativas e regras |
 | --- | --- |
-| `asr.backend` | `gpu` seleciona CPU com −1 ou GPU pelo índice. `threads` controla as threads de CPU. Informar a disponibilidade de CUDA ou Vulkan conforme os binários e o hardware. |
+| `asr.backend` | `gpu` seleciona CPU com −1 ou GPU pelo índice. `threads` controla as threads de CPU. O adaptador lista as placas dedicadas e integradas na ordem do SDK em `motor.gpus` e confere `motor.gpu` com o dispositivo aberto pelo reconhecedor. A interface identifica CUDA e Vulkan pelo registro da placa no GGML. |
 | `asr.streaming` | `rnnt_right_context` usa quadros do codificador. Exibir também o tamanho de bloco correspondente. Esse valor não mede a latência total. |
 | `asr.decoder` | `boosting_tree_alpha`, `boosting_max_boost` e `boosting_depth_scaling` controlam o reforço RNNT. |
 | `asr.endpointing` | `enable` e `stop_history_eou_ms` definem a detecção de fim da fala e o silêncio padrão. `vad_based` depende da detecção de atividade vocal. |
