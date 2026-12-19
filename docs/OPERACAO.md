@@ -26,6 +26,12 @@ O destaque indica a escolha para a próxima recarga. O campo **Em uso** mantém 
 
 A duplicação reaproveita as configurações e cria uma instância parada. Confira a fonte e confirme o destino da cópia antes de habilitar o envio.
 
+### Idioma e pontuação
+
+Em **IA → Idioma**, o padrão **auto** deixa o modelo identificar o idioma. Essa escolha também influencia as vírgulas e os demais sinais que o modelo reconhece. Se a detecção falhar, fixe o idioma da programação.
+
+As instâncias salvas conservam o idioma anterior. Para comparar **pt-BR** e **auto**, reproduza o mesmo WAV em prévia. Clique em **Parar** antes de trocar o idioma e em **Iniciar** após a troca. O histórico pode receber um sinal no fim do trecho anterior quando o modelo começa a reconhecer a fala seguinte.
+
 <a id="entrada-sdi"></a>
 
 ## Receber áudio SDI da DeckLink no Windows

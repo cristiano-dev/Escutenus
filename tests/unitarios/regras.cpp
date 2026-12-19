@@ -54,6 +54,18 @@ private slots:
             QCOMPARE(instantes,QList<int>({1,2,3,4,5}));
         }
     }
+    void pontuacaoDoModelo() {
+        for(const auto& termo:QStringList{"Hoje","Hoje,"}) {
+            Publicacao p;
+            Cea cea({{"maiusculas",false}});
+            QJsonArray parcial{QJsonArray{"Hoje",0,240,1}};
+            QVERIFY(p.aplicar({{"palavras",parcial}}).isEmpty());
+            QJsonArray atual{QJsonArray{termo,0,240,1},QJsonArray{"vamos",1600,1920,1}};
+            for(const auto& w:p.aplicar({{"palavras",atual}})) cea.publicar(w);
+            for(const auto& w:p.aplicar({{"palavras",atual},{"final",true}})) cea.publicar(w);
+            QCOMPARE(cea.tela(),QStringList{termo+" vamos"});
+        }
+    }
     void canais() {
         QByteArray dados=QByteArray::fromHex("004000800000ff7f");
         auto l=extrair(dados,2,0,16,false);

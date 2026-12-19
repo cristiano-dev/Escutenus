@@ -45,7 +45,9 @@ O Escutenus dá prioridade aos sinais ao vivo durante a análise de arquivos.
 
 A identificação de locutores é integrada ao reconhecimento de fala. Quando o Escutenus identifica uma troca de voz a tempo de publicar a legenda, marca a nova fala com `>>`. Se a voz ainda for desconhecida, o texto segue sem espera adicional.
 
-Em **IA**, ajuste o idioma e reforce nomes próprios, siglas e expressões da programação. Em **Legendas**, configure a largura do texto, a posição, o ritmo de exibição e a rolagem *Roll-Up* de duas, três ou quatro linhas. A prévia mostra as quebras de linha, os acentos e a rolagem na grade CEA-608.
+O modelo decide onde pontuar. O padrão **IA → Idioma → auto** melhorou o uso de vírgulas no [ensaio com fala sintética em português](docs/VALIDACAO.md#pontuacao). As instâncias salvas mantêm o idioma anterior. Para testar a detecção automática, pare a instância, selecione **auto** e inicie novamente.
+
+Em **IA**, reforce nomes próprios, siglas e expressões da programação. Em **Legendas**, configure a largura do texto, a posição, o ritmo de exibição e a rolagem *Roll-Up* de duas, três ou quatro linhas. A prévia mostra as quebras de linha, os acentos e a rolagem na grade CEA-608.
 
 ## Envio ao Evertz
 

@@ -3,6 +3,8 @@
 #include <QStringList>
 
 namespace esc {
+inline const QString idiomaPadrao = QStringLiteral("auto");
+
 struct Parametro {
     QString chave,nome,ajuda,unidade;
     double sdk,padrao,minimo,maximo;

@@ -75,6 +75,10 @@ def executar(nomes,geracao,parar=False):
                 info["tempos"].append(r["us"]/1000)
                 for e in r["eventos"]:
                     logs[n].write(json.dumps(dict(e,id=n,g=geracao,s=s,entrada=info["ms"]))+"\n")
+                    if e["final"]:
+                        # No RNNT, a pontuação tardia pertence à fala anterior.
+                        temporizadas = "".join(w[0] for w in e["palavras"])
+                        assert "".join(e["texto"].split()) == temporizadas, (n, geracao, s)
                     for _,a,b,voz in e["palavras"]:
                         assert 0<=a<=b<=info["ms"] and voz>=0
                         if not e["final"] and voz and not info["voz_ms"]:

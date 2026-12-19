@@ -34,8 +34,15 @@ private slots:
                 if(!e["motivo"].toString().isEmpty()) falha=e["motivo"].toString();
                 if(e["g"]==1 || e["g"]==4) fim.insert(id);
             }
-            if(tipo=="palavra") {
+            if(tipo=="palavra" || tipo=="pontuacao") {
                 (id=="A"?esq:dir).write(QJsonDocument(e).toJson(QJsonDocument::Compact)+'\n');
+                if(tipo=="pontuacao") {
+                    if(e["g"].toInteger()==1) {
+                        if(textos[id].isEmpty()) falha="Pontuação sem palavra anterior";
+                        else textos[id].last()+=e["texto"].toString();
+                    }
+                    return;
+                }
                 if(e["g"].toInteger()==1) textos[id]<<e["texto"].toString();
                 if(id=="A" && e["g"].toInteger()>=3) {
                     if(e["inicio"].toInteger()<5400) falha="Resultado anterior à busca";
@@ -61,6 +68,10 @@ private slots:
             QStringList esperado;
             while(!ref.atEnd()) {
                 const auto e=QJsonDocument::fromJson(ref.readLine()).object();
+                if(!e["pontuacao"].toString().isEmpty()) {
+                    QVERIFY(!esperado.isEmpty());
+                    esperado.last()+=e["pontuacao"].toString();
+                }
                 if(e["final"].toBool()) for(auto w:e["palavras"].toArray()) esperado<<w.toArray().at(0).toString();
             }
             qInfo()<<id<<"itens do canal"<<textos[id].size()<<"iguais à referência"<<(esperado==textos[id]);

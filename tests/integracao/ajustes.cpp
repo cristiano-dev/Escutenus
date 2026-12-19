@@ -21,8 +21,13 @@ int main(int argc, char** argv) {
     if(a["quantidade"]!=2 || a["language_code"]!="pt-BR" || a["boost"]!=3.5 ||
        a["stop_history_eou_ms"]!=600 || b.contains("boost") || b["language_code"]!="pt-PT" ||
        b["stop_history_eou_ms"]!=-1 || !b["enable_word_time_offsets"].toBool() ||
-       !b["enable_speaker_diarization"].toBool()) return 2;
+       !b["enable_speaker_diarization"].toBool() ||
+       !a["enable_automatic_punctuation"].toBool() || !b["enable_automatic_punctuation"].toBool()) return 2;
     primeiro(QByteArray(16000*4,0),16000,true);
     segundo(QByteArray(48000*4,0),48000,true);
+    QJsonObject padrao;
+    auto terceiro=motor.abrir({},&padrao);
+    if(padrao["language_code"]!="auto" || !padrao["enable_automatic_punctuation"].toBool()) return 3;
+    terceiro(QByteArray(16000*4,0),16000,true);
     return 0;
 }

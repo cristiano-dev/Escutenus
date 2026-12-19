@@ -25,7 +25,9 @@ O **NeMo-Speech.cpp 0.3.1** mantém um reconhecedor compartilhado, com uma únic
 
 O aplicativo prepara e verifica os artefatos pelo [manifesto da distribuição](../config/motor.lock.json). Os nomes dos modelos são informativos. A abertura de uma nova instância reutiliza os modelos carregados.
 
-O motor fornece hipóteses parciais e finais, palavras com tempos, pontuação, capitalização e identificação de locutores. Os identificadores de voz valem dentro do fluxo. Por exemplo, “Locutor 1” em dois canais não estabelece relação entre as pessoas.
+O motor fornece hipóteses parciais e finais, palavras com tempos, pontuação, capitalização e identificação de locutores. A pontuação vem exclusivamente do modelo de fala. O aplicativo preserva os sinais, inclusive os tardios, sem inserir vírgulas ou pontos por duração de pausa, quantidade de palavras ou regras gramaticais.
+
+Os identificadores de voz valem dentro do fluxo. Por exemplo, “Locutor 1” em dois canais não estabelece relação entre as pessoas.
 
 O painel de IA oferece todos os parâmetros efetivos para o perfil fixado, com pesquisa, ajuda, validação e restauração de padrões. O [contrato do SDK](SDK.md) distingue os ajustes do motor, compartilhados por todas as instâncias, dos ajustes da sessão, como idioma e vocabulário. Cada controle informa seu alcance e quando entra em vigor.
 

@@ -87,7 +87,7 @@ Revisão `abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8`. O [catálogo dos controles]
 | `asr.endpointing.enable` | booleano | falso / verdadeiro | Recarga global. Detecta silêncio entre falas para fechar trechos e limitar hipóteses |
 | `asr.batching.enabled` | booleano | falso / falso | Recarga global. Pode aumentar a espera. Limites de lote só se aplicam ligado |
 | `asr.diar.preset` | vazio, v3-streaming, v3-offline | vazio / manual | Recarga global. Perfil substitui a geometria. O perfil offline amplia a janela e atrasa as vozes |
-| `language_code` | item de supported_languages(), incluindo auto | vazio / pt-BR | Abertura de fluxo. Seleciona o idioma solicitado. Não há tradução |
+| `language_code` | item de supported_languages(), incluindo auto | vazio / auto | Abertura de fluxo. A detecção automática ou o idioma fixo orientam o reconhecimento, inclusive a pontuação. O idioma salvo tem precedência |
 | `speech_contexts[].phrases` | lista de textos | vazia / vazia | Abertura de fluxo. Uma expressão por linha com reforço comum. Pode favorecer falsos positivos |
 
 Os [contextos treinados do modelo](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) são 0, 1, 3, 6 e 13. A opção −1 herda o máximo. Na voz, −1 interno significa usar o padrão V3 para aquele campo. Os padrões resolvidos são bloco 13, contextos 0 e 1, FIFO 80, cache 264 e atualização 40. A janela expressa os valores diretamente. O SDK confere o orçamento de memória de vozes e a extensão posicional.
@@ -101,8 +101,11 @@ Na estação, `opcoesMotor` preenche os campos ausentes pelo catálogo. O [ensai
 | `decoder.kind`, `lm_path`, `lexicon_path`, `tokenizer_path`, `beam_size`, `beam_size_token`, `beam_threshold`, `lm_weight`, `word_insertion_score`, `max_boost` | Greedy fixo. Os demais são opções CTC/Flashlight. O tokenizador RNNT está nos pesos |
 | `batching.ingress_cohort_delay_us`, `offline_bucket_ms` | Inativos. O cliente local não usa coordenação de ingresso e sempre alimenta o fluxo por blocos |
 | `vad.model_path`, `endpointing.vad_based`, `vad.masker.{mask_enable,onset,offset,pad_ms,pad_onset_ms,pad_offset_ms,min_duration_off_ms,stddev_floor,mask_value}` | Condicionados ao modelo VAD ausente. O fim de fala usa tempos de tokens |
-| `postproc.{profanity_list_path,itn_model_dir,pnc_model_path}`, `profanity_filter`, `verbatim_transcripts`, `enable_automatic_punctuation` | Recursos auxiliares ausentes. Capitalização e pontuação nativas, sem modelo PnC adicional |
+| `postproc.{profanity_list_path,itn_model_dir,pnc_model_path}`, `profanity_filter`, `verbatim_transcripts` | Recursos auxiliares ausentes |
+| `enable_automatic_punctuation` | Booleano fixo por fluxo. SDK desligado, Escutenus ligado. Preserva a capitalização e a pontuação nativas do texto final, sem modelo PnC adicional |
 | `enable_word_time_offsets`, `enable_speaker_diarization`, `set_interim_words` | Fixos e ligados em todos os fluxos. `max_speaker_count` é ignorado, `max_alternatives` é um. Cancelamento controlado pelo proprietário do fluxo |
 | `salm.*`, `speechlm.*`, callbacks de tradução, instruções, temperatura, amostragem, texto em tokens e caminhos de rascunhos | Fora do modelo RNNT selecionado. Não oferecer à operação |
+
+Na [finalização do SDK](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/asr/postproc/pipeline.cpp#L301-L308), desligar `enable_automatic_punctuation` remove a formatação de `transcript`. A opção preserva os sinais que o modelo já emitiu. As legendas usam as [palavras temporizadas do RNNT](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/abb0523d8c9cd47737ebf0f6cbe389e5537ff0f8/src/asr/decoders/rnnt_greedy_decoder.cpp#L149-L204). O campo `late_punctuation` completa a fala anterior antes da próxima palavra. O [ensaio de pontuação](VALIDACAO.md#pontuacao) separa a preservação do texto final do efeito do idioma na inferência.
 
 Consulte o [registro do reconhecedor](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/src/asr/recognizer.h), a [configuração ASR](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/asr/configuration.md) e os [parâmetros de lote](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/development/asr-batching.md) para repetir a auditoria.

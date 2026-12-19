@@ -81,6 +81,10 @@ private slots:
         QCOMPARE(e.valores(),padroes);
         Editor local;
         local.parametros();
+        QCOMPARE(local.valores()["language_code"].toString(),"auto");
+        local.definir({{"language_code","pt-BR"}});
+        local.idiomas({"auto","pt-BR","pt-PT","en-US"});
+        QCOMPARE(local.valores()["language_code"].toString(),"pt-BR");
         auto valores=local.valores();
         valores["language_code"]="pt-PT";
         valores["phrases"]="Escutenus";
@@ -89,7 +93,7 @@ private slots:
         local.definir(valores);
         QCOMPARE(local.valores(),valores);
         local.restaurar();
-        QCOMPARE(local.valores()["language_code"].toString(),"pt-BR");
+        QCOMPARE(local.valores()["language_code"].toString(),"auto");
     }
 };
 QTEST_MAIN(Parametros)

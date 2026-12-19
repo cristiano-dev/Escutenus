@@ -21,7 +21,7 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | --- | --- | --- |
 | [A · Motor](ACEITE.md#cenario-a) | Aprovado no ensaio sintético em CPU | [Inferência real](#motor-cpu) |
 | [B · Sessões e WAV](ACEITE.md#cenario-b) | Parcial em Linux | 1× sem alto-falante, rápido, pausa, retomada, troca de painel e cancelamento. Falta sincronismo audível |
-| [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
+| [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). [Pontuação em português](#pontuacao). Falta corpus humano anotado |
 | [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux e [Windows](#windows-vulkan) | Janela, persistência, [seletor de dispositivo](#seletor-dispositivo) e conferência das opções nativas. Faltam efeitos individuais |
 | [D · Entrada](ACEITE.md#cenario-d) | Parcial | [DeckLink Studio 4K no Windows](#sdi-windows), [captura virtual no Linux](#entradas-linux) e reconexão simulada. Faltam sinais físicos distinguíveis, compartilhamento e reconexão em bancada |
 | [E · Legendas e saída](ACEITE.md#cenario-e) | Aprovado nos ensaios simulados | [Monitor CC](#monitor-cc) em CC1 a CC4, controle de fluxo, reconexão e um WAV com inferência real em CC1 |
@@ -249,3 +249,28 @@ Sobre `9c3f355`, no [ambiente Windows x64 com Vulkan](#windows-vulkan), com NeMo
 **Verificação final aprovada.** Após simplificar o cabeçalho e ampliar a cobertura de teclado e pesquisa, passaram 6/6 em desenvolvimento e 3/3 na repetição direcionada em Release (`janela.dispositivo`, `interface.parametros` e `interface.entradas`). A troca levou 31,58 s com três inicializações. Capturas em `data/testes/ctest-20261219-202356/`. A instalação local em `dist/Escutenus-win64` conservou os dois executáveis idênticos aos compilados. Com o PATH limitado ao Windows, `Escutenus.exe --verificar` retornou “Motor pronto em prévia” e código 0.
 
 **Pendente.** Repetir com um pacote CUDA em hardware compatível e validar a seleção física entre várias placas. A simulação cobre a interface dessas configurações.
+
+<a id="pontuacao"></a>
+
+## 19/12/2026 · Pontuação nativa em português
+
+Sobre `7b36785`, no [Windows com Vulkan](#windows-vulkan), NeMo-Speech.cpp 0.3.1 e pesos Q8_0 verificados offline. GPU 0, quatro threads, contexto RNNT 3, geometria de voz 26/32/128, silêncio de 800 ms, sem lote ou vocabulário adicional. Os cinco WAVs originais de teste usam Microsoft Maria Desktop em português brasileiro, PCM16 mono a 16 kHz. Velocidades SAPI 0 em A e B, 1 em C e 2 em D e E. Nenhuma entrada ou saída física.
+
+**Inferência real com fala sintética.** Nos dois primeiros WAVs, o adaptador anterior entregou quatro vírgulas nas palavras temporizadas e zero no texto final. Ligar `enable_automatic_punctuation` preservou as quatro no texto final com `pt-BR`. O ganho nas legendas veio da escolha de idioma do modelo. Nos mesmos dois WAVs, aumentar o contexto de 3 para 6 ou 13 com `pt-BR` produziu cinco ou quatro vírgulas, respectivamente. Mantivemos o contexto 3.
+
+| Idioma | Vírgulas corretas em A, B, C, D e E | Pontos corretos | Interrogações corretas | Edições de palavras |
+| --- | --- | --- | --- | --- |
+| Referência | 11, 7, 4, 0 e 6 | 27 | 2 | — |
+| `pt-BR` | 0, 4, 2, 0 e 1 | 6 | 0 | 2/287 |
+| `auto` | 11, 7, 4, 0 e 6 | 24 | 2 | 2/287 |
+| `pt` | 11, 7, 4, 0 e 6 | 24 | 2 | 2/287 |
+
+Cada acerto requer o mesmo sinal após a palavra alinhada com a referência do sintetizador. O alinhamento usa `SequenceMatcher` sem `autojunk` sobre palavras em minúsculas, com os sinais tardios anexados à fala anterior. Nenhum perfil gerou vírgulas extras. Tanto `auto` como `pt` produziram uma exclamação ausente da referência. No dicionário de idiomas dos pesos fixados, `pt` e `pt-PT` usam o mesmo índice 13. O padrão `auto` deixa o modelo detectar o idioma. O operador pode manter o idioma fixo por instância.
+
+**Janela com inferência real.** A prova local abriu os cinco WAVs em prévia rápida com preferências isoladas e idioma padrão. As 288 palavras publicadas, incluindo sete sinais recebidos à parte, coincidiram com as finais do motor obtidas com blocos de entrada de 80 ms. O histórico exibiu as 28 vírgulas nas cinco instâncias. O teste unitário verifica que a mesma pausa pode resultar em texto com ou sem vírgula conforme a hipótese.
+
+Os registros locais em `data/testes/pontuacao-20261219-203507/` separam as hipóteses por instância em `teste3/`, a publicação em `janela/` e as métricas e hashes em `medir.log`. Para repetir a comparação na mesma estação, use o ambiente de [compilação Windows](COMPILACAO.md#windows-x64-com-msvc-e-vulkan) na raiz, copie os WAVs, os textos e os controladores para uma pasta de execução nova e execute `py -3.13 <pasta>/repetir.py teste 3 A Aauto Apt B Bauto Bpt C Cauto Cpt D Dauto Dpt E Eauto Ept`. O controlador da janela está em `prova/`. Compile-o em Release na nova pasta e execute `prova.exe` com o caminho absoluto dessa pasta antes de `py -3.13 <pasta>/medir.py`.
+
+**Regressão aprovada.** O CTest passou em 6/6 no perfil `dev` e 14/14 no `release` com `ESC_INFERENCIA=ON`, `ESC_TESTE_GPU=Vulkan` e dois testes em paralelo (265,05 s). O cenário A conferiu o texto final com as palavras temporizadas. A prova de canais incluiu os sinais tardios na comparação. Registros da suíte em `ctest-dev1.log` e `ctest-release1.log`, com resultados por geração em `data/testes/ctest-20261219-204207/`. Os dois executáveis instalados em `dist/Escutenus-win64` coincidiram com os de Release. Com preferências isoladas e PATH limitado ao Windows, `Escutenus.exe --verificar` retornou “Motor pronto em prévia” e código 0.
+
+**Pendente no cenário C.** Medir omissões e inserções em fala humana autorizada, com pontuação de referência e trocas de voz anotadas. Os cinco textos sintéticos com uma única voz não permitem estimar o desempenho em programação ao vivo.

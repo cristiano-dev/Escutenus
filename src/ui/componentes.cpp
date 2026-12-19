@@ -226,7 +226,11 @@ void Editor::parametros() {
         preset->setToolTip("asr.diar.preset · um perfil substitui os ajustes manuais");
         connect(preset,&QComboBox::currentIndexChanged,this,&Editor::dependencias);
     } else {
-        lista("language_code","Idioma",{"pt-BR","pt-PT","en-US","auto"},"pt-BR")->setToolTip("language_code · aplicado ao abrir o fluxo");
+        auto idioma=lista("language_code","Idioma",{idiomaPadrao,"pt-BR","pt-PT","en-US"},idiomaPadrao);
+        idioma->setObjectName("language_code");
+        idioma->setToolTip("language_code · ao iniciar a instância\n"
+                           "Em auto (padrão), o modelo identifica o idioma. Fixe um idioma se a detecção falhar.\n"
+                           "A escolha pode mudar a pontuação que o modelo produz, inclusive as vírgulas.");
         auto frases=new QPlainTextEdit;
         frases->setMaximumHeight(105);
         frases->setPlaceholderText("Uma expressão ou nome próprio por linha");

@@ -143,7 +143,9 @@ QJsonObject Motor::identidade() const {
 Processar Motor::abrir(const QJsonObject& a,QJsonObject* recebidos) {
     asr::AsrRequestOptions o;
     o.enable_word_time_offsets = o.enable_speaker_diarization = true;
-    o.language_code = a["language_code"].toString("pt-BR").toStdString();
+    // Sem esta opção o SDK remove os sinais e a capitalização nativos do texto final.
+    o.enable_automatic_punctuation = true;
+    o.language_code = a["language_code"].toString(idiomaPadrao).toStdString();
     o.stop_history_eou_ms = a["stop_history_eou_ms"].toDouble(-1);
     asr::AsrRequestOptions::Boost grupo;
     grupo.boost = a["boost"].toDouble(2);
@@ -156,6 +158,7 @@ Processar Motor::abrir(const QJsonObject& a,QJsonObject* recebidos) {
         const auto& opt=fluxo->options();
         *recebidos={{"language_code",QString::fromStdString(opt.language_code)},
                     {"stop_history_eou_ms",opt.stop_history_eou_ms},
+                    {"enable_automatic_punctuation",opt.enable_automatic_punctuation},
                     {"enable_word_time_offsets",opt.enable_word_time_offsets},
                     {"enable_speaker_diarization",opt.enable_speaker_diarization}};
         if(!opt.speech_contexts.empty()) {
