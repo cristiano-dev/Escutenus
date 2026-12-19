@@ -232,7 +232,8 @@ struct Estacao::Interno {
                 }
                 x.hz=x.captura->formato.sampleRate();
                 if(!x.hz || x.canal<0 || x.canal>=x.captura->formato.channelCount()) {
-                    fechar(id,"Sem sinal · nova tentativa em prévia",true);
+                    auto motivo=x.captura->erro.isEmpty()?QString("Sem sinal"):x.captura->erro;
+                    fechar(id,motivo+" · nova tentativa em prévia",true);
                     return;
                 }
             }

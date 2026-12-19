@@ -5,6 +5,32 @@ using namespace esc;
 class Entradas:public QObject {
     Q_OBJECT
 private slots:
+    void audioSdi() {
+        auto config=nova("SDI");
+        Painel p(config);
+        auto arvore=p.findChild<QTreeWidget*>();
+        auto sdi=[&]{return arvore->topLevelItem(0);};
+        QJsonObject placa{{"id","sdi:42"},{"nome","DeckLink de teste"},{"canais",16}};
+        QJsonObject outra{{"id","sdi:19"},{"nome","Segunda placa"},{"canais",2}};
+        auto listar=[&](QJsonArray lista){p.receber({{"tipo","fontes"},{"lista",lista}});};
+        QSignalSpy comandos(&p,&Painel::comando);
+        listar({placa,outra});
+#ifdef ESC_DECKLINK
+        QVERIFY(sdi()->isExpanded());
+        QCOMPARE(sdi()->childCount(),2);
+#endif
+        for(auto caixa:p.findChildren<QCheckBox*>())
+            if(caixa->text()=="Mostrar todos os canais") caixa->setChecked(true);
+        auto item=sdi()->child(sdi()->childCount()-2);
+        QCOMPARE(item->childCount(),16);
+        arvore->itemActivated(item->child(15),0);
+        listar({});
+        QCOMPARE(p.preferencias()["dispositivo"].toString(),"sdi:42");
+        QCOMPARE(p.preferencias()["canal"].toInt(),15);
+        listar({outra,placa});
+        QCOMPARE(arvore->currentItem(),sdi()->child(sdi()->childCount()-1)->child(15));
+        QCOMPARE(comandos.size(),0);
+    }
     void selecao() {
         QJsonObject mic{{"id","mic"},{"nome","Analógica"},{"canais",1}};
         QJsonObject monitor{{"id","monitor"},{"nome","Monitor da saída — HDMI"},{"canais",2}};

@@ -4,6 +4,16 @@ add_executable(regras tests/unitarios/regras.cpp)
 target_link_libraries(regras PRIVATE estacao Qt6::Test)
 add_test(NAME estacao.regras COMMAND regras)
 
+add_executable(teste_sdi tests/unitarios/sdi.cpp)
+target_link_libraries(teste_sdi PRIVATE estacao Qt6::Test)
+add_test(NAME audio.sdi COMMAND teste_sdi)
+
+# Ensaio manual, nunca abre a placa durante o CTest.
+if(ESC_DECKLINK_TLB OR ESC_DECKLINK_INCLUDE)
+    add_executable(medir_sdi EXCLUDE_FROM_ALL tests/integracao/medir_sdi.cpp)
+    target_link_libraries(medir_sdi PRIVATE estacao)
+endif()
+
 set(ESC_MONITOR_CC "" CACHE PATH "Raiz do simulador Monitor CC com npm ci concluído")
 if(ESC_MONITOR_CC)
     find_program(NODE_EXECUTABLE node REQUIRED)

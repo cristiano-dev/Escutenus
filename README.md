@@ -30,7 +30,7 @@ Cada instância mantém seu próprio vocabulário, contexto de reconhecimento, l
 
 | Fonte | Como usar |
 | --- | --- |
-| **Áudio SDI** | Adaptador Linux experimental, condicionado ao SDK e ao driver DeckLink. Não incluído no pacote CPU atual. |
+| **Áudio SDI** | Em Windows, use o Desktop Video e selecione a [DeckLink e o canal](docs/OPERACAO.md#entrada-sdi). Captura testada na Studio 4K. O adaptador Linux continua experimental. |
 | **Áudio do sistema** | Escolha um microfone, uma entrada de linha ou uma fonte virtual. No Linux, **Monitor da saída** recebe o áudio enviado à saída correspondente. A captura física ainda requer ensaio. |
 | **Arquivo WAV** | Abra a gravação e use a forma de onda, o zoom e o histórico para localizar uma fala. |
 

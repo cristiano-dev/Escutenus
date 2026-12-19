@@ -20,6 +20,7 @@ class Captura {
     QByteArray pendente;
 public:
     QAudioFormat formato;
+    QString erro;
     QByteArray dados;
     explicit Captura(const QJsonObject& dispositivo);
     bool consultar();

@@ -40,7 +40,7 @@ Para testar outra cópia sem alterar o manifesto do projeto, execute `cmake -DMA
 | --- | --- |
 | Prova de console e motor | C++20, SDK extraído na revisão do manifesto, adaptador nativo e modelos verificados |
 | Interface | Qt 6 Widgets, recursos gráficos e bibliotecas de execução para o sistema |
-| Captura | Integração de áudio do sistema. Adicionar o SDK DeckLink para a captura SDI e o driver compatível na bancada |
+| Captura | Integração de áudio do sistema. Para SDI, Desktop Video no Windows com MSVC ou SDK e driver DeckLink no Linux |
 | Aceleração | Bibliotecas e ferramentas correspondentes à variante CPU, CUDA ou Vulkan selecionada |
 | Testes | CTest, entradas controladas e destinos simulados. Manter a prova do motor executável sem a janela |
 
@@ -59,7 +59,13 @@ Empacotar separadamente por plataforma e variante. Identificar a versão do apli
 
 Rode `build/dev/Escutenus` com os modelos preparados. A janela localiza o motor ao lado do executável. Para ensaios sem áudio físico use `ESC_SEM_AUDIO_FISICO=1` e `QT_QPA_PLATFORM=offscreen`. O primeiro desativa consulta e captura de dispositivos e o retorno sonoro. O teste de rede precisa abrir um servidor em 127.0.0.1, sem roteamento para equipamentos externos.
 
-Para ativar o código experimental de SDI no Linux, indique `-DESC_DECKLINK_INCLUDE=/caminho/Blackmagic/Linux/include` contendo DeckLinkAPI.h e DeckLinkAPIDispatch.cpp. Consulte [captura](https://sdk-doc.blackmagicdesign.com/decklink-sdk/HighLevel/capture.html) e [callback](https://sdk-doc.blackmagicdesign.com/decklink-sdk/DeckLinkAPI/interfaces/idecklinkinputcallback.html). A bancada deve testar SDI 1080i59,94 e áudio embutido de 48 kHz, 16 bits, em 2, 8 ou 16 canais. O adaptador opcional ainda não foi compilado com o SDK do fabricante. Não há adaptador COM do Windows nesta revisão.
+### Captura DeckLink
+
+No Windows x64, instale o Blackmagic Desktop Video antes da configuração do CMake. Confira se a configuração mostra `DeckLink COM`. O MSVC importa a biblioteca de tipos de `DeckLinkAPI64.dll` do driver instalado. Se necessário, indique o arquivo com `-DESC_DECKLINK_TLB="C:/caminho/DeckLinkAPI64.dll"`. A máquina de execução também precisa do driver. A [bancada Windows](VALIDACAO.md#sdi-windows) usou a versão 12.7.
+
+Para ativar o adaptador experimental no Linux, indique `-DESC_DECKLINK_INCLUDE=/caminho/Blackmagic/Linux/include` contendo DeckLinkAPI.h e DeckLinkAPIDispatch.cpp. Consulte a documentação de [captura](https://sdk-doc.blackmagicdesign.com/decklink-sdk/HighLevel/capture.html) e dos [pacotes de áudio](https://sdk-doc.blackmagicdesign.com/decklink-sdk/DeckLinkAPI/interfaces/idecklinkaudioinputpacket.html).
+
+O CTest usa amostras sintéticas e captura simulada. Com o ambiente de compilação ativo, `cmake --build --preset release --target medir_sdi` gera um medidor separado. Somente em bancada autorizada, sem `ESC_SEM_AUDIO_FISICO`, consulte os identificadores com `build/release/Escutenus.exe --listar-entradas` e execute `build/release/medir_sdi.exe sdi:ID 3` com o identificador da placa. O último argumento indica a duração de 1 a 10 segundos. O medidor informa o formato, a quantidade de blocos e o pico por canal, sem salvar áudio.
 
 ## Saída simulada com Monitor CC
 

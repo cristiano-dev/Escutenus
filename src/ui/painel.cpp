@@ -187,6 +187,11 @@ void Painel::fontes() {
         auto dados=v.toObject();
         adicionar(dados["id"].toString().startsWith("sdi:")?sdi:sistema,dados);
     }
+    if(sdi->childCount()==0) {
+        auto avisoSdi=new QTreeWidgetItem(sdi,QStringList{"Nenhuma entrada SDI encontrada. Confira o Desktop Video."});
+        avisoSdi->setDisabled(true);
+    }
+    sdi->setExpanded(!sdi->child(0)->isDisabled());
     if(!f.isEmpty()) adicionar(wav,{{"arquivo",f},{"nome",QFileInfo(f).fileName()},{"canais",nCanais}});
     if(selecionado) {
         arvore->setCurrentItem(selecionado);

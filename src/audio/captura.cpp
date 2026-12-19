@@ -33,7 +33,7 @@ Captura::Captura(const QJsonObject& dispositivo) {
 #endif
 #ifdef ESC_DECKLINK
     if(id.startsWith("sdi:")) {
-        sdi=abrirSdi(id);
+        sdi=abrirSdi(id,erro);
         if(!sdi) return;
         formato.setSampleRate(48000);
         formato.setChannelCount(sdi->canais());

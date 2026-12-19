@@ -11,5 +11,5 @@ public:
     virtual bool ler(QByteArray& bloco)=0;
 };
 QJsonArray listarSdi();
-std::shared_ptr<Sdi> abrirSdi(const QString& id);
+std::shared_ptr<Sdi> abrirSdi(const QString& id,QString& erro);
 }

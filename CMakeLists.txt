@@ -80,7 +80,21 @@ if(EXISTS "${PROJECT_SOURCE_DIR}/.tools/qt/usr/lib/x86_64-linux-gnu/qt6/plugins"
         "[Paths]\nPlugins=${PROJECT_SOURCE_DIR}/.tools/qt/usr/lib/x86_64-linux-gnu/qt6/plugins\n")
 endif()
 set(ESC_DECKLINK_INCLUDE "" CACHE PATH "Linux/include do Desktop Video SDK")
-if(ESC_DECKLINK_INCLUDE)
+if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    # O driver instala a biblioteca de tipos COM. O MSVC gera as declarações
+    # no diretório de compilação, sem copiar o driver para o pacote.
+    find_file(ESC_DECKLINK_TLB NAMES DeckLinkAPI64.dll
+        PATHS ENV ProgramW6432 ENV ProgramFiles
+        PATH_SUFFIXES "Blackmagic Design/Blackmagic Desktop Video" NO_DEFAULT_PATH)
+    if(ESC_DECKLINK_TLB)
+        target_sources(estacao PRIVATE src/audio/decklink.cpp)
+        target_compile_definitions(estacao PUBLIC ESC_DECKLINK PRIVATE ESC_DECKLINK_TLB="${ESC_DECKLINK_TLB}")
+        target_link_libraries(estacao PRIVATE ole32 oleaut32 uuid)
+        message(STATUS "DeckLink COM: ${ESC_DECKLINK_TLB}")
+    else()
+        message(STATUS "Sem suporte SDI. Instale o Desktop Video ou indique ESC_DECKLINK_TLB.")
+    endif()
+elseif(ESC_DECKLINK_INCLUDE)
     if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
         message(FATAL_ERROR "O adaptador opcional DeckLink requer o SDK Linux")
     endif()

@@ -23,7 +23,7 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | [B · Sessões e WAV](ACEITE.md#cenario-b) | Parcial em Linux | 1× sem alto-falante, rápido, pausa, retomada, troca de painel e cancelamento. Falta sincronismo audível |
 | [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
 | [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux e [Windows](#windows-vulkan) | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais |
-| [D · Entrada](ACEITE.md#cenario-d) | Parcial | [Enumeração no Linux e captura virtual](#entradas-linux), estéreo com fala sintética e reconhecimento real, compartilhamento e reconexão simulados. Faltam captura física e DeckLink |
+| [D · Entrada](ACEITE.md#cenario-d) | Parcial | [DeckLink Studio 4K no Windows](#sdi-windows), [captura virtual no Linux](#entradas-linux) e reconexão simulada. Faltam sinais físicos distinguíveis, compartilhamento e reconexão em bancada |
 | [E · Legendas e saída](ACEITE.md#cenario-e) | Aprovado nos ensaios simulados | [Monitor CC](#monitor-cc) em CC1 a CC4, controle de fluxo, reconexão e um WAV com inferência real em CC1 |
 | [E · Bancada](ACEITE.md#cenario-e) | Pendente | Recepção física no equipamento e serviços testados |
 | [F · Continuidade](ACEITE.md#cenario-f) | Perfil inicial reprovado. Ajuste parcial | [Ensaios em CPU](#capacidade). Um fluxo por dois minutos sem fila cheia. Dois fluxos abaixo de 1× |
@@ -221,3 +221,15 @@ Os dois ensaios adicionais usam controladores locais em `data/testes/monitor-cc`
 O motor da pasta distribuída repetiu a prova em Vulkan com GPU 0, quatro threads, lote desligado, contexto 3 e geometria 26/32/128. A primeira execução isolada de A levou 19,51 s para 11,98 s de áudio. Depois, em simultâneo, A levou 4,33 s e B levou 5,75 s para 18,52 s de áudio. Os fatores foram 0,361 e 0,311. Os perfis diferem e a prova curta não qualifica operação contínua. O controlador local `cenario_vulkan.py` adapta `tests/integracao/cenario_a.py` para usar o motor e os pesos de `dist` e confirmar o índice da GPU. Registro em `gpu-final.log` e resultados em `vulkan-final/` na pasta da execução.
 
 **Cenário G parcial.** A [pasta local](COMPILACAO.md#windows-x64-com-msvc-e-vulkan) abriu com `--verificar` tanto no modo normal quanto com `QT_QPA_PLATFORM=offscreen`, com preferências isoladas, sem áudio físico e com o PATH limitado ao Windows. Ambos retornaram “Motor pronto em prévia” e código 0. O teste `motor.integridade` rejeitou pesos ausentes e adulterados. Falta repetir em Windows limpo, sem rede externa, com o instalador. Não houve ensaio físico.
+
+<a id="sdi-windows"></a>
+
+## 19/12/2026 · Cenário D, DeckLink Studio 4K no Windows
+
+**Captura física aprovada para leitura de níveis.** Sobre `807371c`, na mesma estação Windows x64, o MSVC importou a biblioteca COM do Blackmagic Desktop Video 12.7.0.0. O executável atualizado listou a DeckLink Studio 4K com 16 canais em 0,31 s. O driver informou SDI 1080i59,94 com áudio embutido. As consultas anteriores e posteriores indicaram placa livre e configuração inalterada.
+
+A bancada autorizou até 15 s de medição. A primeira captura de 10 s retornou sucesso, sem detalhes de níveis na saída redirecionada do Qt. Com a saída do medidor corrigida, a segunda captura de 3 s entregou 36 blocos de 80 ms, PCM de 48 kHz e 16 bits, sem descontinuidade detectada. Os canais 1 e 2 atingiram pico linear de 0,235535. Os demais ficaram em zero nesse intervalo. Não houve gravação, transcrição nem envio do sinal físico. Consulte [como executar o medidor](COMPILACAO.md#captura-decklink) e os registros locais em `data/testes/sdi-20261219/`, especialmente `bancada2.log`, `listar-final.log` e `pacote.log`.
+
+**Simulação e regressão.** O teste de compartilhamento falhou na primeira compilação incremental. O Ninja reutilizou um objeto anterior à mudança de `Captura`. O prefixo de inclusões do MSVC em português apareceu com codificação divergente. Após recompilar o simulador com o identificador SDI e aguardar o primeiro bloco de cada geração, as duas rotas passaram em oito repetições. O perfil `dev` passou em 6/6. Em Release, 12/13 passaram na primeira execução, incluindo inferência com WAVs sintéticos. O teste corrigido, `audio.sdi` e `interface.entradas` passaram nas três repetições em Release. Registros em `ctest-dev2.log`, `ctest-release.log` e `ctest-release-sdi.log`.
+
+**Pendente.** Repetir em bancada com sinais diferentes em cada canal, duas instâncias simultâneas e desconexão e retomada controladas. A prova física mediu apenas a entrada de áudio. O adaptador Linux não foi ensaiado nesta estação.

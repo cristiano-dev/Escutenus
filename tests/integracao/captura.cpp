@@ -33,7 +33,7 @@ int eco() {
 
 namespace esc {
 Captura::Captura(const QJsonObject& dispositivo) {
-    if(dispositivo.value("id")!="mesa-1" || dispositivo.value("canais")!=2) return;
+    if(dispositivo.value("id")!="sdi:42" || dispositivo.value("canais")!=2) return;
     ++aquisicoes;
     formato.setSampleRate(48000);
     formato.setChannelCount(2);
@@ -80,7 +80,8 @@ private slots:
             auto id=e["id"].toString();
             if(e["tipo"]=="pronto") pronto=true;
             if(e["tipo"]=="fontes") listado=e["lista"].toArray().size()==2;
-            if(e["tipo"]=="estado") {
+            // Ao reconectar, o primeiro estado pode anteceder o primeiro bloco.
+            if(e["tipo"]=="estado" && e["pos"].toInteger()>0) {
                 if(id=="B") ++blocosB;
                 nivel[id]=e["nivel"].toDouble();
                 geracoes[id]=e["g"].toInt();
@@ -92,7 +93,7 @@ private slots:
         QTRY_VERIFY(pronto && listado);
         QCOMPARE(aquisicoes,0);
         auto abrir=[&](QString id,int canal) {
-            controle.comando({{"tipo","iniciar"},{"id",id},{"g",1},{"dispositivo","mesa-1"},{"canal",canal}});
+            controle.comando({{"tipo","iniciar"},{"id",id},{"g",1},{"dispositivo","sdi:42"},{"canal",canal}});
         };
         abrir("A",0);
         abrir("B",1);
@@ -117,7 +118,7 @@ private slots:
 int main(int argc,char** argv) {
     QCoreApplication app(argc,argv);
     if(app.arguments().value(1)=="--listar-entradas") {
-        std::cout<<R"([{"id":"outra","canais":1},{"id":"mesa-1","canais":2}])"<<std::endl;
+        std::cout<<R"([{"id":"outra","canais":1},{"id":"sdi:42","canais":2}])"<<std::endl;
         return 0;
     }
     if(app.arguments().value(1)=="simulado") return eco();

@@ -20,6 +20,16 @@ O perfil inicial de CPU usa quatro threads, contexto RNNT 3 (bloco de 320 ms), b
 
 A duplicação reaproveita as configurações e cria uma instância parada. Confira a fonte e confirme o destino da cópia antes de habilitar o envio.
 
+<a id="entrada-sdi"></a>
+
+## Receber áudio SDI da DeckLink no Windows
+
+1. No Desktop Video Setup, confira se a entrada de vídeo é **SDI** e o áudio está embutido no sinal. O Escutenus preserva as configurações da placa.
+2. Em **Entrada → Áudio SDI**, marque **Mostrar todos os canais**, expanda a DeckLink e selecione o canal desejado. Com a opção desmarcada, clicar na placa seleciona o canal 1.
+3. Mantenha **Somente prévia**, clique em **Iniciar** e confira o nível. O número de canais da placa indica a capacidade da entrada. Apenas alguns deles podem ter áudio. Duas instâncias na mesma entrada compartilham a captura.
+
+Se a placa não aparecer, confira o driver e clique em **Atualizar dispositivos**. Se a entrada estiver em uso, verifique se outro programa está capturando o sinal. Ao perder o sinal, a estação tenta reabrir a mesma placa e o mesmo canal em prévia.
+
 ## Selecionar o som do computador no Linux
 
 Em **Entrada → Áudio do sistema**, escolha **Monitor da saída** para captar o som enviado à saída indicada. Para o microfone ou entrada de linha, use a fonte sem esse prefixo. A lista mostra as fontes publicadas pelo PulseAudio ou pelo PipeWire com compatibilidade PulseAudio. Abrir a aba ou atualizar a lista não inicia a gravação.
