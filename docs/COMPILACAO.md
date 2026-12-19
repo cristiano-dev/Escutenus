@@ -89,4 +89,25 @@ sha256sum -c SHA256SUMS
 
 Para ensaiar uma distribuição gerada localmente, execute na raiz `bash tests/integracao/pacote.sh data/testes/instalacao-01` com uma pasta nova. O script verifica o arquivo e o conteúdo extraído, inicia a janela em prévia sem som e usa o motor do pacote na prova com duas fontes sintéticas. O controlador de teste requer Python e FFmpeg/Flite. O aplicativo extraído roda com uma pasta de preferências vazia e apenas `grep` e `dirname` disponíveis pelo PATH. O script não desliga a rede do hospedeiro nem substitui o ensaio em uma instalação limpa.
 
-Para atualizar, extraia em outra pasta e confira a nova versão antes de substituir a ativa. As preferências ficam no diretório de configuração do usuário. No Windows x64, a receita de instalação com MSVC, Qt e NSIS é `cpack --config build/release/CPackConfig.cmake -B dist`. O instalador não foi gerado nem validado nesta máquina.
+Para atualizar, extraia em outra pasta e confira a nova versão antes de substituir a ativa. As preferências ficam no diretório de configuração do usuário.
+
+### Windows x64 com MSVC e Vulkan
+
+Abra o PowerShell de desenvolvimento x64 do Visual Studio 2022 na raiz do projeto. Use CMake 3.26 ou posterior para o SDK, Ninja, Vulkan SDK com `glslc` e Qt 6.10 para MSVC. O exemplo usa os prefixos locais do Qt e do SentencePiece 0.2.1 com Abseil, Protobuf e utf8-range do vcpkg (`x64-windows-static-md`). Ajuste os dois caminhos conforme a instalação. Os testes de inferência usam FFmpeg com Flite.
+
+```powershell
+$qt = "$PWD\.tools\qt\6.10.2\msvc2022_64"
+$env:CMAKE_PREFIX_PATH = "$PWD\.tools\spm;$qt"
+$env:Path = "$qt\bin;$PWD\build\nemo\bin;$env:Path"
+$env:ESC_SEM_AUDIO_FISICO = "1"
+py -3.13 scripts/preparar.py --backend vulkan
+cmake --preset release -DESC_INFERENCIA=ON
+cmake --build --preset release
+ctest --preset release
+cmake --install build/release --prefix "$PWD/dist/Escutenus-win64"
+& .\dist\Escutenus-win64\bin\Escutenus.exe --verificar
+```
+
+Abra `dist\Escutenus-win64\bin\Escutenus.exe` pelo Explorador para usar o áudio físico em uma sessão normal. Mantenha a pasta inteira, incluindo `plugins\platforms`, `bin\models` e `bin\qt.conf`. O pacote inclui os plugins `windows` e `offscreen` e a biblioteca OpenMP. A CPU é o padrão. Para usar a primeira GPU, selecione **Ajustes globais → Dispositivo**, informe **0** e clique em **Aplicar e recarregar**.
+
+O [ensaio local em Windows](VALIDACAO.md#windows-vulkan) usou essa pasta. A geração do instalador NSIS com `cpack --config build/release/CPackConfig.cmake -B dist` e o ensaio em máquina limpa continuam pendentes.

@@ -4,8 +4,11 @@ install(DIRECTORY "${NEMO}/bin/" DESTINATION bin FILES_MATCHING PATTERN "*.dll")
 install(DIRECTORY "${PROJECT_SOURCE_DIR}/models/" DESTINATION bin/models FILES_MATCHING PATTERN "*.q8_0.gguf")
 install(FILES docs/OPERACAO.md config/motor.lock.json DESTINATION .)
 install(FILES "${SDK}/LICENSE" "${SDK}/NOTICE" "${SDK}/THIRD_PARTY_NOTICES.md" DESTINATION licencas/nemo)
-qt_generate_deploy_app_script(TARGET Escutenus OUTPUT_SCRIPT implantar)
+qt_generate_deploy_app_script(TARGET Escutenus OUTPUT_SCRIPT implantar
+    INCLUDE_PLUGINS qoffscreen)
 install(SCRIPT ${implantar})
+# O ggml-cpu utiliza o runtime OpenMP do MSVC, inclusive na variante Vulkan.
+set(CMAKE_INSTALL_OPENMP_LIBRARIES ON)
 include(InstallRequiredSystemLibraries)
 set(CPACK_GENERATOR NSIS)
 set(CPACK_PACKAGE_NAME "Escutenus")

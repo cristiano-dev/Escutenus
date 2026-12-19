@@ -1,6 +1,6 @@
 # Escutenus
 
-**Versão de desenvolvimento para avaliação local em Linux x64 CPU.** O motor reconheceu dois fluxos de fala sintética em inglês e identificou as trocas de voz. No ensaio adicional em português brasileiro, o perfil inicial omitiu duas de três frases do eSpeak NG. O equipamento ensaiado não acompanhou duas entradas simultâneas a 1×. O envio ao HD9084 foi testado com receptor simulado. Ainda faltam fala humana anotada, bancada física, ensaio de 24 h, GPU, Windows e instalação em máquina limpa.
+**Versão de desenvolvimento para avaliação local em Linux e Windows x64.** O motor reconheceu dois fluxos de fala sintética em inglês e identificou as trocas de voz. No ensaio adicional em português brasileiro, o perfil inicial omitiu duas de três frases do eSpeak NG. Em CPU, os equipamentos ensaiados não acompanharam duas entradas simultâneas a 1×. No [ensaio curto em Windows com Vulkan](docs/VALIDACAO.md#windows-vulkan), os dois fluxos acompanharam esse ritmo após a primeira execução. O envio ao HD9084 foi testado com receptor simulado. Ainda faltam fala humana anotada, bancada física, ensaio de 24 h e instalação em máquina limpa.
 
 Consulte [validação](docs/VALIDACAO.md) para os resultados, [compilação e pacotes](docs/COMPILACAO.md) para preparar o ambiente e [operação](docs/OPERACAO.md) para usar a versão atual. Com o ambiente preparado, execute `build/dev/Escutenus`. No pacote Linux extraído, rode `./Escutenus`. A opção `--verificar` testa a partida e a carga offline dos pesos sem iniciar uma sessão.
 
@@ -55,7 +55,7 @@ Para interromper apenas o envio, volte a **Somente prévia**. Se um destino perd
 
 ## Requisitos e processamento local
 
-O pacote de avaliação disponível é para **Linux x64 em CPU**. A compilação local foi feita para o processador da estação de teste. Confira os requisitos de bibliotecas e de CPU no [guia de compilação](docs/COMPILACAO.md#pacotes-locais). Windows x64, CUDA e Vulkan são plataformas de destino ainda sem pacote validado.
+As compilações locais foram testadas em Linux x64 com CPU e Windows x64 com CPU e Vulkan. No [pacote local de Windows](docs/COMPILACAO.md#windows-x64-com-msvc-e-vulkan), execute `dist\Escutenus-win64\bin\Escutenus.exe`. Confira os requisitos no [guia de compilação](docs/COMPILACAO.md#pacotes-locais). A variante CUDA ainda não foi validada.
 
 O motor **NVIDIA NeMo-Speech.cpp 0.3.1** usa dois modelos fixos em formato GGUF Q8_0.
 

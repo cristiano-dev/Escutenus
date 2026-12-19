@@ -22,12 +22,12 @@ Reprodução pelos [comandos de compilação](COMPILACAO.md). As alterações ne
 | [A · Motor](ACEITE.md#cenario-a) | Aprovado no ensaio sintético em CPU | [Inferência real](#motor-cpu) |
 | [B · Sessões e WAV](ACEITE.md#cenario-b) | Parcial em Linux | 1× sem alto-falante, rápido, pausa, retomada, troca de painel e cancelamento. Falta sincronismo audível |
 | [C · Voz e texto](ACEITE.md#cenario-c) | Trocas aprovadas no conjunto sintético em inglês | [Trocas e tempos](#trocas). [Omissões em português](#portugues). Falta corpus humano anotado |
-| [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais e Windows |
+| [Interface e ajustes](ACEITE.md#interface-e-ajustes) | Parcial em Linux e [Windows](#windows-vulkan) | Janela, persistência e conferência das opções nativas. Faltam efeitos individuais |
 | [D · Entrada](ACEITE.md#cenario-d) | Parcial | [Enumeração no Linux e captura virtual](#entradas-linux), estéreo com fala sintética e reconhecimento real, compartilhamento e reconexão simulados. Faltam captura física e DeckLink |
 | [E · Legendas e saída](ACEITE.md#cenario-e) | Aprovado nos ensaios simulados | [Monitor CC](#monitor-cc) em CC1 a CC4, controle de fluxo, reconexão e um WAV com inferência real em CC1 |
 | [E · Bancada](ACEITE.md#cenario-e) | Pendente | Recepção física no equipamento e serviços testados |
 | [F · Continuidade](ACEITE.md#cenario-f) | Perfil inicial reprovado. Ajuste parcial | [Ensaios em CPU](#capacidade). Um fluxo por dois minutos sem fila cheia. Dois fluxos abaixo de 1× |
-| [G · Distribuição](ACEITE.md#cenario-g) | Parcial em Linux CPU | Arquivo extraído e verificado nesta máquina. Faltam sistema limpo, Windows e GPU |
+| [G · Distribuição](ACEITE.md#cenario-g) | Parcial em Linux CPU e [Windows CPU/Vulkan](#windows-vulkan) | Pacotes locais verificados. Faltam instalador Windows, sistema limpo e CUDA |
 
 ## Como registrar uma execução
 
@@ -207,3 +207,17 @@ Os dois ensaios adicionais usam controladores locais em `data/testes/monitor-cc`
 **Suíte final em `7cc3372`.** Após `python3 scripts/preparar.py --offline`, o perfil `dev` foi configurado com `ESC_INFERENCIA=ON`, `ESC_TESTE_PIPEWIRE=ON` e `ESC_MONITOR_CC` apontando para o simulador. A compilação passou e `ctest --preset dev -V` aprovou os 14 testes em 205,95 s, sem ignorados. Registro em `data/testes/monitor-cc/suite-final.log` e arquivos de inferência por instância em `data/testes/ctest-20261214-224706`.
 
 **Limite da evidência.** O cliente fecha cada conexão depois de enviar `03`. O segundo prompt foi registrado pelo simulador. Os quatro serviços usaram portas distintas. A temporização dos campos, a inserção no sinal SDI, o compartilhamento da porta e a equivalência com um HD9084 físico continuam pendentes de bancada autorizada.
+
+<a id="windows-vulkan"></a>
+
+## 19/12/2026 · Compilação local em Windows x64, CPU e Vulkan
+
+**Ambiente.** Fontes do aplicativo em `da27885`, com ajuste da distribuição Windows para incluir o plugin Qt `offscreen` e o OpenMP. Windows 10 x64 build 19045, Xeon E5-2687W com AVX, 64 GiB de RAM, GTX 1650 de 4 GiB com driver 560.94. MSVC 19.44, Qt 6.10.2, CMake 3.31.6, Vulkan SDK 1.4.363.0 e NeMo-Speech.cpp 0.3.1. O preparo conferiu o SDK e os dois modelos do manifesto.
+
+**Compilação e testes aprovados.** O CTest passou em 5/5 no perfil `dev` (9,55 s) e em 12/12 no `release` com `ESC_INFERENCIA=ON` (233,54 s, dois testes em paralelo). Houve uma falha sem diagnóstico em `audio.compartilhamento` numa execução intermediária de `dev`. Passou na execução anterior, na repetição e em Release. Os registros ficam em `data/testes/win64-20261219/`.
+
+**Cenário A aprovado no conjunto sintético em inglês.** As duas fontes do FFmpeg/Flite produziram finais idênticas às respectivas execuções isoladas, inclusive tempos e vozes, em cada dispositivo. Em CPU, com contexto 1 e geometria de voz 13/80/264, o fator de tempo real foi 1,905 e 1,761 nos fluxos simultâneos. Arquivos por geração em `data/testes/ctest-20261219-185452/a`.
+
+O motor da pasta distribuída repetiu a prova em Vulkan com GPU 0, quatro threads, lote desligado, contexto 3 e geometria 26/32/128. A primeira execução isolada de A levou 19,51 s para 11,98 s de áudio. Depois, em simultâneo, A levou 4,33 s e B levou 5,75 s para 18,52 s de áudio. Os fatores foram 0,361 e 0,311. Os perfis diferem e a prova curta não qualifica operação contínua. O controlador local `cenario_vulkan.py` adapta `tests/integracao/cenario_a.py` para usar o motor e os pesos de `dist` e confirmar o índice da GPU. Registro em `gpu-final.log` e resultados em `vulkan-final/` na pasta da execução.
+
+**Cenário G parcial.** A [pasta local](COMPILACAO.md#windows-x64-com-msvc-e-vulkan) abriu com `--verificar` tanto no modo normal quanto com `QT_QPA_PLATFORM=offscreen`, com preferências isoladas, sem áudio físico e com o PATH limitado ao Windows. Ambos retornaram “Motor pronto em prévia” e código 0. O teste `motor.integridade` rejeitou pesos ausentes e adulterados. Falta repetir em Windows limpo, sem rede externa, com o instalador. Não houve ensaio físico.
